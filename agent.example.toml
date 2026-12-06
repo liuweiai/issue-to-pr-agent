@@ -1,0 +1,10 @@
+[agent]
+repo = "../your-python-repo"
+github = "OWNER/REPO"
+base = "main"
+state = ".state/live.sqlite3"
+editable = ["src/"]
+tests = "tests"
+image = "issue-agent-sandbox:0.1"
+test_timeout = 35
+model = "deepseek-flash"

@@ -1,0 +1,1196 @@
+{
+  "schema_version": 1,
+  "model": "deepseek-flash",
+  "jobs": 2,
+  "eligible": 8,
+  "cases": [
+    {
+      "case": "multi-iterable-set",
+      "reference": "https://github.com/mahmoud/boltons/pull/474",
+      "old_sha": "1d525271754ed7aea7f2347ed16ddbcedb1097a3",
+      "fixed_sha": "4332b35a278d694f30c99881faa61cde695c7a96",
+      "old_zip_sha256": "b1851497809a323ffede2e33bca1b64b2826b47c78e2b3bca6d0abfce28b0b6f",
+      "fixed_zip_sha256": "8eef983f27f9442e5435ffb964393c4483064f77f793e4e0d41afedf58fc2794",
+      "sandbox": "sha256:c54aeb11236431de7044f03cd5bd45a794238c7928a99ff14e8a8a292583a45b",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 184,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1890
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1379
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1211
+      },
+      "eligible": true,
+      "trials": [
+        {
+          "case": "multi-iterable-set",
+          "mode": "fixed",
+          "passed": false,
+          "status": "needs_human",
+          "stop": "ModelDeferred",
+          "original_tests_passed": false,
+          "independent_check": null,
+          "first_recall_at_1": 0.0,
+          "first_recall_at_3": 0.0,
+          "final_context_recall": 0.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 16376,
+          "output_tokens": 228,
+          "review_ms": 6734,
+          "timing": {
+            "queue_ms": 38,
+            "model_ms": 3327,
+            "retrieval_ms": 2450,
+            "tool_ms": 6257,
+            "validation_ms": 0,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 1
+          },
+          "actions": [
+            "patch"
+          ]
+        },
+        {
+          "case": "multi-iterable-set",
+          "mode": "adaptive",
+          "passed": false,
+          "status": "needs_human",
+          "stop": "ModelDeferred",
+          "original_tests_passed": false,
+          "independent_check": null,
+          "first_recall_at_1": 0.0,
+          "first_recall_at_3": 0.0,
+          "final_context_recall": 1.0,
+          "model_calls": 2,
+          "focused_search": true,
+          "clarification": false,
+          "input_tokens": 32066,
+          "output_tokens": 168,
+          "review_ms": 5875,
+          "timing": {
+            "queue_ms": 23,
+            "model_ms": 2887,
+            "retrieval_ms": 2099,
+            "tool_ms": 5381,
+            "validation_ms": 0,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 1
+          },
+          "actions": [
+            "search",
+            "patch"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "unicode-line-boundaries",
+      "reference": "https://github.com/mahmoud/boltons/pull/475",
+      "old_sha": "1d525271754ed7aea7f2347ed16ddbcedb1097a3",
+      "fixed_sha": "4332b35a278d694f30c99881faa61cde695c7a96",
+      "old_zip_sha256": "b1851497809a323ffede2e33bca1b64b2826b47c78e2b3bca6d0abfce28b0b6f",
+      "fixed_zip_sha256": "8eef983f27f9442e5435ffb964393c4483064f77f793e4e0d41afedf58fc2794",
+      "sandbox": "sha256:c54aeb11236431de7044f03cd5bd45a794238c7928a99ff14e8a8a292583a45b",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 184,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1890
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1418
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1187
+      },
+      "eligible": true,
+      "trials": [
+        {
+          "case": "unicode-line-boundaries",
+          "mode": "adaptive",
+          "passed": false,
+          "status": "needs_human",
+          "stop": "ReflectionLimit",
+          "original_tests_passed": false,
+          "independent_check": null,
+          "first_recall_at_1": 1.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 3,
+          "focused_search": true,
+          "clarification": false,
+          "input_tokens": 36243,
+          "output_tokens": 389,
+          "review_ms": 11984,
+          "timing": {
+            "queue_ms": 41,
+            "model_ms": 5945,
+            "retrieval_ms": 3110,
+            "tool_ms": 11272,
+            "validation_ms": 1773,
+            "publication_ms": 0,
+            "reflections": 1,
+            "breakers": 1
+          },
+          "actions": [
+            "search",
+            "patch"
+          ]
+        },
+        {
+          "case": "unicode-line-boundaries",
+          "mode": "fixed",
+          "passed": false,
+          "status": "needs_human",
+          "stop": "PatchPolicyViolation",
+          "original_tests_passed": false,
+          "independent_check": null,
+          "first_recall_at_1": 1.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 17979,
+          "output_tokens": 379,
+          "review_ms": 5878,
+          "timing": {
+            "queue_ms": 25,
+            "model_ms": 3002,
+            "retrieval_ms": 2061,
+            "tool_ms": 5456,
+            "validation_ms": 0,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 1
+          },
+          "actions": [
+            "patch"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "multimap-generator",
+      "reference": "https://github.com/mahmoud/boltons/pull/458",
+      "old_sha": "1d525271754ed7aea7f2347ed16ddbcedb1097a3",
+      "fixed_sha": "4332b35a278d694f30c99881faa61cde695c7a96",
+      "old_zip_sha256": "b1851497809a323ffede2e33bca1b64b2826b47c78e2b3bca6d0abfce28b0b6f",
+      "fixed_zip_sha256": "8eef983f27f9442e5435ffb964393c4483064f77f793e4e0d41afedf58fc2794",
+      "sandbox": "sha256:c54aeb11236431de7044f03cd5bd45a794238c7928a99ff14e8a8a292583a45b",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 184,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1890
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 2,
+          "failures": 2,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1217
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1325
+      },
+      "eligible": true,
+      "trials": [
+        {
+          "case": "multimap-generator",
+          "mode": "fixed",
+          "passed": true,
+          "status": "pending_approval",
+          "stop": null,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 2,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1184
+          },
+          "first_recall_at_1": 0.5,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 15621,
+          "output_tokens": 385,
+          "review_ms": 7742,
+          "timing": {
+            "queue_ms": 30,
+            "model_ms": 3521,
+            "retrieval_ms": 1676,
+            "tool_ms": 7269,
+            "validation_ms": 1715,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          },
+          "actions": [
+            "patch"
+          ]
+        },
+        {
+          "case": "multimap-generator",
+          "mode": "adaptive",
+          "passed": true,
+          "status": "pending_approval",
+          "stop": null,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 2,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1387
+          },
+          "first_recall_at_1": 0.5,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 15725,
+          "output_tokens": 242,
+          "review_ms": 6298,
+          "timing": {
+            "queue_ms": 29,
+            "model_ms": 1711,
+            "retrieval_ms": 1875,
+            "tool_ms": 5785,
+            "validation_ms": 1770,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          },
+          "actions": [
+            "patch"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "empty-record-names",
+      "reference": "https://github.com/mahmoud/boltons/pull/462",
+      "old_sha": "1d525271754ed7aea7f2347ed16ddbcedb1097a3",
+      "fixed_sha": "4332b35a278d694f30c99881faa61cde695c7a96",
+      "old_zip_sha256": "b1851497809a323ffede2e33bca1b64b2826b47c78e2b3bca6d0abfce28b0b6f",
+      "fixed_zip_sha256": "8eef983f27f9442e5435ffb964393c4483064f77f793e4e0d41afedf58fc2794",
+      "sandbox": "sha256:c54aeb11236431de7044f03cd5bd45a794238c7928a99ff14e8a8a292583a45b",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 184,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1890
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 2,
+          "failures": 2,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1221
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1182
+      },
+      "eligible": true,
+      "trials": [
+        {
+          "case": "empty-record-names",
+          "mode": "adaptive",
+          "passed": true,
+          "status": "pending_approval",
+          "stop": null,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 2,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1394
+          },
+          "first_recall_at_1": 0.0,
+          "first_recall_at_3": 0.0,
+          "final_context_recall": 1.0,
+          "model_calls": 2,
+          "focused_search": true,
+          "clarification": false,
+          "input_tokens": 30215,
+          "output_tokens": 1480,
+          "review_ms": 11181,
+          "timing": {
+            "queue_ms": 28,
+            "model_ms": 6117,
+            "retrieval_ms": 2062,
+            "tool_ms": 10561,
+            "validation_ms": 1978,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          },
+          "actions": [
+            "search",
+            "patch"
+          ]
+        },
+        {
+          "case": "empty-record-names",
+          "mode": "fixed",
+          "passed": false,
+          "status": "needs_human",
+          "stop": "ModelDeferred",
+          "original_tests_passed": false,
+          "independent_check": null,
+          "first_recall_at_1": 0.0,
+          "first_recall_at_3": 0.0,
+          "final_context_recall": 0.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 15492,
+          "output_tokens": 123,
+          "review_ms": 4872,
+          "timing": {
+            "queue_ms": 33,
+            "model_ms": 2009,
+            "retrieval_ms": 2034,
+            "tool_ms": 4459,
+            "validation_ms": 0,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 1
+          },
+          "actions": [
+            "patch"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "file-size-rollover",
+      "reference": "https://github.com/python-humanize/humanize/pull/329",
+      "old_sha": "2ddb5903cdc1c7e6eb6b083f4f99f73db50aecd9",
+      "fixed_sha": "3c577d7650508d52aa2982e930b0e744c343082f",
+      "old_zip_sha256": "7f083e211b80d51401ce683ce07c4b140411c922a3aeb8e3956da20943237343",
+      "fixed_zip_sha256": "8b7a40622cfed23f81876a08c370feda9c8acefdf3911181eb363dd2400de5e4",
+      "sandbox": "sha256:c54aeb11236431de7044f03cd5bd45a794238c7928a99ff14e8a8a292583a45b",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 296,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1521
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1461
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1364
+      },
+      "eligible": true,
+      "trials": [
+        {
+          "case": "file-size-rollover",
+          "mode": "fixed",
+          "passed": true,
+          "status": "pending_approval",
+          "stop": null,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1215
+          },
+          "first_recall_at_1": 0.0,
+          "first_recall_at_3": 0.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 10427,
+          "output_tokens": 387,
+          "review_ms": 6536,
+          "timing": {
+            "queue_ms": 28,
+            "model_ms": 2383,
+            "retrieval_ms": 1641,
+            "tool_ms": 6078,
+            "validation_ms": 1601,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          },
+          "actions": [
+            "patch"
+          ]
+        },
+        {
+          "case": "file-size-rollover",
+          "mode": "adaptive",
+          "passed": true,
+          "status": "pending_approval",
+          "stop": null,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1281
+          },
+          "first_recall_at_1": 0.0,
+          "first_recall_at_3": 0.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 10531,
+          "output_tokens": 234,
+          "review_ms": 6348,
+          "timing": {
+            "queue_ms": 33,
+            "model_ms": 1782,
+            "retrieval_ms": 1809,
+            "tool_ms": 5726,
+            "validation_ms": 1655,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          },
+          "actions": [
+            "patch"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "si-prefix-rollover",
+      "reference": "https://github.com/python-humanize/humanize/pull/328",
+      "old_sha": "2ddb5903cdc1c7e6eb6b083f4f99f73db50aecd9",
+      "fixed_sha": "3c577d7650508d52aa2982e930b0e744c343082f",
+      "old_zip_sha256": "7f083e211b80d51401ce683ce07c4b140411c922a3aeb8e3956da20943237343",
+      "fixed_zip_sha256": "8b7a40622cfed23f81876a08c370feda9c8acefdf3911181eb363dd2400de5e4",
+      "sandbox": "sha256:c54aeb11236431de7044f03cd5bd45a794238c7928a99ff14e8a8a292583a45b",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 296,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1521
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1104
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1280
+      },
+      "eligible": true,
+      "trials": [
+        {
+          "case": "si-prefix-rollover",
+          "mode": "adaptive",
+          "passed": false,
+          "status": "pending_approval",
+          "stop": null,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "failed",
+            "pytest": {
+              "pytest_exit": 1,
+              "tests": 1,
+              "failures": 1,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1260
+          },
+          "first_recall_at_1": 1.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 10553,
+          "output_tokens": 369,
+          "review_ms": 6532,
+          "timing": {
+            "queue_ms": 30,
+            "model_ms": 2108,
+            "retrieval_ms": 1694,
+            "tool_ms": 6004,
+            "validation_ms": 1691,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          },
+          "actions": [
+            "patch"
+          ]
+        },
+        {
+          "case": "si-prefix-rollover",
+          "mode": "fixed",
+          "passed": false,
+          "status": "pending_approval",
+          "stop": null,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "failed",
+            "pytest": {
+              "pytest_exit": 1,
+              "tests": 1,
+              "failures": 1,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1254
+          },
+          "first_recall_at_1": 1.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 10449,
+          "output_tokens": 594,
+          "review_ms": 7826,
+          "timing": {
+            "queue_ms": 31,
+            "model_ms": 3106,
+            "retrieval_ms": 1989,
+            "tool_ms": 7295,
+            "validation_ms": 1696,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          },
+          "actions": [
+            "patch"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "negative-mixed-number",
+      "reference": "https://github.com/python-humanize/humanize/pull/320",
+      "old_sha": "2ddb5903cdc1c7e6eb6b083f4f99f73db50aecd9",
+      "fixed_sha": "3c577d7650508d52aa2982e930b0e744c343082f",
+      "old_zip_sha256": "7f083e211b80d51401ce683ce07c4b140411c922a3aeb8e3956da20943237343",
+      "fixed_zip_sha256": "8b7a40622cfed23f81876a08c370feda9c8acefdf3911181eb363dd2400de5e4",
+      "sandbox": "sha256:c54aeb11236431de7044f03cd5bd45a794238c7928a99ff14e8a8a292583a45b",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 296,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1521
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1275
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1181
+      },
+      "eligible": true,
+      "trials": [
+        {
+          "case": "negative-mixed-number",
+          "mode": "fixed",
+          "passed": false,
+          "status": "needs_human",
+          "stop": "ModelDeferred",
+          "original_tests_passed": false,
+          "independent_check": null,
+          "first_recall_at_1": 1.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 12385,
+          "output_tokens": 189,
+          "review_ms": 4282,
+          "timing": {
+            "queue_ms": 31,
+            "model_ms": 1577,
+            "retrieval_ms": 1810,
+            "tool_ms": 3878,
+            "validation_ms": 0,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 1
+          },
+          "actions": [
+            "patch"
+          ]
+        },
+        {
+          "case": "negative-mixed-number",
+          "mode": "adaptive",
+          "passed": false,
+          "status": "needs_human",
+          "stop": "ModelDeferred",
+          "original_tests_passed": false,
+          "independent_check": null,
+          "first_recall_at_1": 1.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 2,
+          "focused_search": true,
+          "clarification": false,
+          "input_tokens": 24669,
+          "output_tokens": 203,
+          "review_ms": 5643,
+          "timing": {
+            "queue_ms": 35,
+            "model_ms": 2775,
+            "retrieval_ms": 1795,
+            "tool_ms": 5119,
+            "validation_ms": 0,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 1
+          },
+          "actions": [
+            "search",
+            "patch"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "empty-human-list",
+      "reference": "https://github.com/python-humanize/humanize/pull/318",
+      "old_sha": "2ddb5903cdc1c7e6eb6b083f4f99f73db50aecd9",
+      "fixed_sha": "3c577d7650508d52aa2982e930b0e744c343082f",
+      "old_zip_sha256": "7f083e211b80d51401ce683ce07c4b140411c922a3aeb8e3956da20943237343",
+      "fixed_zip_sha256": "8b7a40622cfed23f81876a08c370feda9c8acefdf3911181eb363dd2400de5e4",
+      "sandbox": "sha256:c54aeb11236431de7044f03cd5bd45a794238c7928a99ff14e8a8a292583a45b",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 296,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1521
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1283
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1181
+      },
+      "eligible": true,
+      "trials": [
+        {
+          "case": "empty-human-list",
+          "mode": "adaptive",
+          "passed": true,
+          "status": "pending_approval",
+          "stop": null,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1103
+          },
+          "first_recall_at_1": 1.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 12532,
+          "output_tokens": 148,
+          "review_ms": 5623,
+          "timing": {
+            "queue_ms": 29,
+            "model_ms": 1324,
+            "retrieval_ms": 1657,
+            "tool_ms": 5151,
+            "validation_ms": 1641,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          },
+          "actions": [
+            "patch"
+          ]
+        },
+        {
+          "case": "empty-human-list",
+          "mode": "fixed",
+          "passed": true,
+          "status": "pending_approval",
+          "stop": null,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1102
+          },
+          "first_recall_at_1": 1.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 12428,
+          "output_tokens": 180,
+          "review_ms": 5993,
+          "timing": {
+            "queue_ms": 38,
+            "model_ms": 1880,
+            "retrieval_ms": 1657,
+            "tool_ms": 5494,
+            "validation_ms": 1384,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          },
+          "actions": [
+            "patch"
+          ]
+        }
+      ]
+    }
+  ],
+  "modes": {
+    "fixed": {
+      "resolved": 3,
+      "trials": 8,
+      "first_recall_at_1": 0.5625,
+      "first_recall_at_3": 0.625,
+      "final_context_recall": 0.75,
+      "mean_review_ms": 6233,
+      "input_tokens": 111157,
+      "output_tokens": 2465,
+      "focused_searches": 0,
+      "clarifications": 0
+    },
+    "adaptive": {
+      "resolved": 4,
+      "trials": 8,
+      "first_recall_at_1": 0.5625,
+      "first_recall_at_3": 0.625,
+      "final_context_recall": 1.0,
+      "mean_review_ms": 7436,
+      "input_tokens": 172534,
+      "output_tokens": 3233,
+      "focused_searches": 4,
+      "clarifications": 0
+    }
+  },
+  "mcp_comparison": {
+    "revision": "c219902ffb06ee770527fa7b631a45d2e9542149",
+    "queries": 2,
+    "paired_trials": 5,
+    "identical_evidence": true,
+    "trials": [
+      {
+        "reuse": false,
+        "elapsed_ms": 5282,
+        "queries": [
+          {
+            "snapshot_ms": 425,
+            "search_ms": 274,
+            "connection_ms": 1606,
+            "reused": 0,
+            "lookup_ms": 3249
+          },
+          {
+            "snapshot_ms": 278,
+            "search_ms": 293,
+            "connection_ms": 1524,
+            "reused": 0,
+            "lookup_ms": 2033
+          }
+        ]
+      },
+      {
+        "reuse": true,
+        "elapsed_ms": 2549,
+        "queries": [
+          {
+            "snapshot_ms": 339,
+            "search_ms": 290,
+            "connection_ms": 1680,
+            "reused": 0,
+            "lookup_ms": 2011
+          },
+          {
+            "snapshot_ms": 0,
+            "search_ms": 289,
+            "connection_ms": 0,
+            "reused": 1,
+            "lookup_ms": 314
+          }
+        ]
+      },
+      {
+        "reuse": true,
+        "elapsed_ms": 2435,
+        "queries": [
+          {
+            "snapshot_ms": 465,
+            "search_ms": 255,
+            "connection_ms": 1681,
+            "reused": 0,
+            "lookup_ms": 1962
+          },
+          {
+            "snapshot_ms": 0,
+            "search_ms": 257,
+            "connection_ms": 0,
+            "reused": 1,
+            "lookup_ms": 277
+          }
+        ]
+      },
+      {
+        "reuse": false,
+        "elapsed_ms": 4487,
+        "queries": [
+          {
+            "snapshot_ms": 356,
+            "search_ms": 309,
+            "connection_ms": 1751,
+            "reused": 0,
+            "lookup_ms": 2306
+          },
+          {
+            "snapshot_ms": 398,
+            "search_ms": 245,
+            "connection_ms": 1665,
+            "reused": 0,
+            "lookup_ms": 2181
+          }
+        ]
+      },
+      {
+        "reuse": false,
+        "elapsed_ms": 4585,
+        "queries": [
+          {
+            "snapshot_ms": 462,
+            "search_ms": 283,
+            "connection_ms": 1953,
+            "reused": 0,
+            "lookup_ms": 2552
+          },
+          {
+            "snapshot_ms": 331,
+            "search_ms": 248,
+            "connection_ms": 1549,
+            "reused": 0,
+            "lookup_ms": 2034
+          }
+        ]
+      },
+      {
+        "reuse": true,
+        "elapsed_ms": 2303,
+        "queries": [
+          {
+            "snapshot_ms": 333,
+            "search_ms": 282,
+            "connection_ms": 1483,
+            "reused": 0,
+            "lookup_ms": 1798
+          },
+          {
+            "snapshot_ms": 0,
+            "search_ms": 246,
+            "connection_ms": 0,
+            "reused": 1,
+            "lookup_ms": 267
+          }
+        ]
+      },
+      {
+        "reuse": true,
+        "elapsed_ms": 2602,
+        "queries": [
+          {
+            "snapshot_ms": 449,
+            "search_ms": 212,
+            "connection_ms": 1808,
+            "reused": 0,
+            "lookup_ms": 2046
+          },
+          {
+            "snapshot_ms": 0,
+            "search_ms": 252,
+            "connection_ms": 0,
+            "reused": 1,
+            "lookup_ms": 285
+          }
+        ]
+      },
+      {
+        "reuse": false,
+        "elapsed_ms": 4171,
+        "queries": [
+          {
+            "snapshot_ms": 321,
+            "search_ms": 248,
+            "connection_ms": 1741,
+            "reused": 0,
+            "lookup_ms": 2211
+          },
+          {
+            "snapshot_ms": 308,
+            "search_ms": 220,
+            "connection_ms": 1480,
+            "reused": 0,
+            "lookup_ms": 1960
+          }
+        ]
+      },
+      {
+        "reuse": false,
+        "elapsed_ms": 4353,
+        "queries": [
+          {
+            "snapshot_ms": 288,
+            "search_ms": 274,
+            "connection_ms": 1539,
+            "reused": 0,
+            "lookup_ms": 2049
+          },
+          {
+            "snapshot_ms": 411,
+            "search_ms": 268,
+            "connection_ms": 1776,
+            "reused": 0,
+            "lookup_ms": 2304
+          }
+        ]
+      },
+      {
+        "reuse": true,
+        "elapsed_ms": 2149,
+        "queries": [
+          {
+            "snapshot_ms": 302,
+            "search_ms": 228,
+            "connection_ms": 1416,
+            "reused": 0,
+            "lookup_ms": 1670
+          },
+          {
+            "snapshot_ms": 0,
+            "search_ms": 261,
+            "connection_ms": 0,
+            "reused": 1,
+            "lookup_ms": 283
+          }
+        ]
+      }
+    ],
+    "median_batch_ms": {
+      "fresh_each_query": 4487,
+      "reuse_session": 2435
+    }
+  }
+}

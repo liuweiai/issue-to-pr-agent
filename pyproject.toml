@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "issue-to-pr-agent"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["mcp>=1.28,<2"]
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.28,<2"]
+test = ["pytest>=8.4,<10"]
+
+[project.scripts]
+issue-agent = "issue_agent.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["issue_agent*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["docker: requires a running Docker engine and the sandbox image"]

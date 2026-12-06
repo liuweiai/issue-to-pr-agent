@@ -1,0 +1,242 @@
+"""Replay closed upstream bug reports with the normal Docker and review workflow."""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import statistics
+import sys
+import time
+import urllib.request
+import uuid
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from pathlib import Path
+
+from .control import trace_timing
+from .core import AgentError, Blob, MAX_REPO_BYTES, Profile, Repository, archive, capture, safe_path
+from .history_cases import CASES
+from .mcp_server import MCPRepositorySearch
+from .runner import DockerRunner
+from .workflow import Workflow
+
+HUMANIZE_WHEELS = {
+    "2ddb5903cdc1c7e6eb6b083f4f99f73db50aecd9": (
+        "4.15.0", "b1186eb9f5a9749cd9cb8565aee77919dd7c8d076161cf44d70e59e3301e1769"),
+    "3c577d7650508d52aa2982e930b0e744c343082f": (
+        "4.16.0", "353eb2f34c09d098b2880eee8bef21832eae6d174f48c5762fff7e5fcb74d01d"),
+}
+
+
+def humanize_build_artifacts(root, revision):
+    version, expected = HUMANIZE_WHEELS[revision]
+    directory = root / "wheels"
+    path = directory / f"humanize-{version}-py3-none-any.whl"
+    if not path.exists():
+        directory.mkdir(parents=True, exist_ok=True)
+        result = capture([sys.executable, "-m", "pip", "download", "--disable-pip-version-check",
+                          "--only-binary=:all:", "--no-deps", "--dest", str(directory), f"humanize=={version}"],
+                         timeout=40, limit=2000)
+        if result.code or result.timed_out:
+            raise AgentError("could not download the pinned humanize wheel")
+    wheel = path.read_bytes()
+    if hashlib.sha256(wheel).hexdigest() != expected:
+        raise AgentError("humanize wheel checksum mismatch")
+    with zipfile.ZipFile(io.BytesIO(wheel)) as package:
+        return {"src/" + name: Blob("100644", package.read(name)) for name in package.namelist()
+                if name == "humanize/_version.py" or (name.startswith("humanize/locale/")
+                    and name.endswith(".mo") and safe_path(name))}
+
+
+def upstream_files(root, upstream, revision):
+    cache = root / "archives" / (revision + ".zip")
+    if not cache.exists():
+        url = f"https://codeload.github.com/{upstream.repository}/zip/{revision}"
+        with urllib.request.urlopen(url, timeout=35) as response:
+            raw = response.read(MAX_REPO_BYTES + 1)
+        if len(raw) > MAX_REPO_BYTES:
+            raise AgentError("upstream archive exceeds download limit")
+    else:
+        raw = cache.read_bytes()
+    files = {}
+    tests = {"tests/" + name for name in upstream.original_tests}
+    tests.update({"tests/__init__.py", "tests/conftest.py"})
+    with zipfile.ZipFile(io.BytesIO(raw)) as source:
+        if source.comment.decode("ascii") != revision:
+            raise AgentError("upstream archive does not declare the pinned commit")
+        for entry in source.infolist():
+            _, _, path = entry.filename.partition("/")
+            if entry.is_dir() or not (path.startswith(upstream.source) or path in tests):
+                continue
+            if not safe_path(path) or path in files or entry.file_size > MAX_REPO_BYTES:
+                raise AgentError("unsupported upstream archive entry")
+            files[path] = Blob("100644", source.read(entry))
+    if sum(len(blob.raw) for blob in files.values()) > MAX_REPO_BYTES:
+        raise AgentError("upstream source exceeds snapshot limit")
+    if revision in HUMANIZE_WHEELS:
+        for name, blob in humanize_build_artifacts(root, revision).items():
+            files.setdefault(name, blob)
+    if not cache.exists():
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_bytes(raw)
+    return files, hashlib.sha256(raw).hexdigest()
+
+
+def local_snapshot(directory, files, upstream_sha):
+    directory.mkdir(parents=True)
+    for name, blob in files.items():
+        path = directory / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(blob.raw)
+    repository = Repository(directory)
+    repository.git("init", "--initial-branch=main")
+    repository.git("-c", "core.autocrlf=false", "add", "--all")
+    repository.git("-c", "user.name=History replay", "-c", "user.email=replay@example.invalid",
+                   "-c", "commit.gpgsign=false", "-c", f"core.hooksPath={directory / '.no-hooks'}",
+                   "commit", "-m", f"Replay source and selected tests from upstream {upstream_sha}")
+    return repository
+
+
+def oracle_report(case, runner, profile, image, files, changes):
+    tests = {"replay_oracle/test_regression.py": Blob("100644", case.oracle.encode())}
+    return runner.run(replace(profile, tests="replay_oracle"), image, archive({**files, **tests}, changes))
+
+
+def check_summary(report):
+    return {"status": report["status"], "pytest": report["pytest"], "duration_ms": report["duration_ms"]}
+
+
+def first_recall(located, case, limit):
+    ranked = [match["path"] for match in located.get("matches", [])][:limit]
+    return len(set(ranked).intersection(case.files)) / len(case.files)
+
+
+def replay_case(case, profile, image, base, files, runner, state, adaptive):
+    workflow = Workflow(replace(profile, state=state), runner=runner, adaptive=adaptive)
+    task = workflow.submit({"title": case.title, "body": case.body}, base=base)
+    start = time.monotonic()
+    error = None
+    try:
+        task = workflow.resume(task["id"])
+    except AgentError as exc:
+        error = str(exc)
+        task = workflow.store.get(task["id"])
+    review_ms = round((time.monotonic() - start) * 1000)
+    spans = workflow.store.trace(task["id"])
+    locations = [s["data"] for s in spans if s["step"] == "locate"]
+    first = locations[0] if locations else {}
+    last = locations[-1] if locations else {}
+    model_rows = [s["data"] for s in spans if s["step"] == "model"]
+    passed, oracle = False, None
+    if task["status"] == "pending_approval":
+        oracle = oracle_report(case, runner, profile, image, files, task["candidate"]["changes"])
+        passed = oracle["status"] == "passed"
+    usages = [r["usage"] for r in model_rows if r.get("usage")]
+    return {
+        "case": case.name, "mode": "adaptive" if adaptive else "fixed",
+        "passed": passed, "status": task["status"], "stop": task.get("stop", {}).get("reason"),
+        "error": error, "original_tests_passed": task["status"] == "pending_approval",
+        "independent_check": check_summary(oracle) if oracle else None,
+        "first_recall_at_1": first_recall(first, case, 1),
+        "first_recall_at_3": first_recall(first, case, 3),
+        "final_context_recall": len(set(last.get("editable", [])).intersection(case.files)) / len(case.files),
+        "model_calls": task["attempts"], "focused_search": bool(task.get("search_used")),
+        "clarification": task["status"] == "needs_human" and bool(task.get("clarification")),
+        "input_tokens": sum(u.get("input_tokens") or 0 for u in usages),
+        "output_tokens": sum(u.get("output_tokens") or 0 for u in usages),
+        "review_ms": review_ms, "timing": trace_timing(spans), "trace_id": task["id"],
+        "state_file": str(state), "actions": [row.get("action", "patch") for row in model_rows],
+    }
+
+
+def replay_history(root, case_names=(), jobs=2, verify_only=False, progress=None):
+    cases = [case for case in CASES if not case_names or case.name in case_names]
+    if set(case_names).difference(case.name for case in cases):
+        raise AgentError("unrecognized historical case")
+    runner = DockerRunner()
+    run = root.resolve() / uuid.uuid4().hex
+    upstreams = {}
+    for upstream in dict.fromkeys(case.upstream for case in cases):
+        files, before_zip_sha = upstream_files(root, upstream, upstream.before)
+        fixed, fixed_zip_sha = upstream_files(root, upstream, upstream.fixed)
+        directory = run / upstream.repository.split("/")[-1]
+        repo = local_snapshot(directory / "repo", files, upstream.before)
+        profile = Profile(repo.path, directory / "state.sqlite3", editable=(upstream.source,), test_timeout=55)
+        base = repo.resolve("main")
+        if repo.snapshot(base) != files:
+            raise AgentError("local Git adapter altered upstream file bytes")
+        image = runner.identify(profile)
+        control = runner.run(profile, image, archive(files, {}))
+        upstreams[upstream] = (profile, image, base, files, fixed, check_summary(control),
+                               before_zip_sha, fixed_zip_sha)
+        if progress:
+            progress(upstream.repository, "original tests: " + control["status"])
+
+    def run_case(index, case):
+        profile, image, base, files, fixed, control, before_hash, fixed_hash = upstreams[case.upstream]
+        old = oracle_report(case, runner, profile, image, files, {})
+        new = oracle_report(case, runner, profile, image, fixed, {})
+        eligible = (control["status"] == "passed" and old["status"] == "failed"
+                    and old["pytest"].get("pytest_exit") == 1 and old["pytest"].get("failures", 0) > 0
+                    and not old["pytest"].get("errors") and new["status"] == "passed")
+        row = {"case": case.name, "reference": case.url, "old_sha": case.upstream.before,
+               "fixed_sha": case.upstream.fixed, "old_zip_sha256": before_hash, "fixed_zip_sha256": fixed_hash,
+               "sandbox": image, "old_original_tests": control, "old_oracle": check_summary(old),
+               "fixed_oracle": check_summary(new), "eligible": eligible, "trials": []}
+        if progress:
+            progress(case.name, "controls passed" if eligible else "controls failed")
+        if eligible and not verify_only:
+            modes = (False, True) if index % 2 == 0 else (True, False)
+            for adaptive in modes:
+                state = profile.state.parent / f"{case.name}-{int(adaptive)}.sqlite3"
+                trial = replay_case(case, profile, image, base, files, runner, state, adaptive)
+                row["trials"].append(trial)
+                if progress:
+                    progress(case.name, trial["mode"] + ": " + ("passed" if trial["passed"] else "unresolved"))
+        return row
+
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        futures = [pool.submit(run_case, index, case) for index, case in enumerate(cases)]
+        rows = [future.result() for future in futures]
+    modes = {}
+    for mode in ("fixed", "adaptive"):
+        trials = [trial for row in rows for trial in row["trials"] if trial["mode"] == mode]
+        if trials:
+            modes[mode] = {"resolved": sum(t["passed"] for t in trials), "trials": len(trials),
+                           "first_recall_at_1": statistics.mean(t["first_recall_at_1"] for t in trials),
+                           "first_recall_at_3": statistics.mean(t["first_recall_at_3"] for t in trials),
+                           "final_context_recall": statistics.mean(t["final_context_recall"] for t in trials),
+                           "mean_review_ms": round(statistics.mean(t["review_ms"] for t in trials)),
+                           "input_tokens": sum(t["input_tokens"] for t in trials),
+                           "output_tokens": sum(t["output_tokens"] for t in trials),
+                           "focused_searches": sum(t["focused_search"] for t in trials),
+                           "clarifications": sum(t["clarification"] for t in trials)}
+    return {"schema_version": 1, "model": next(iter(upstreams.values()))[0].model, "jobs": jobs,
+            "eligible": sum(row["eligible"] for row in rows), "cases": rows, "modes": modes}
+
+
+def compare_sessions(profile, queries, repeats):
+    revision = Repository(profile.repo).resolve(profile.base)
+    trials = []
+    for index in range(repeats):
+        responses = {}
+        for reuse in ((False, True) if index % 2 == 0 else (True, False)):
+            searcher = MCPRepositorySearch(reuse=reuse)
+            timings, evidence = [], []
+            batch_started = time.monotonic()
+            with searcher.scope(profile, revision):
+                for query in queries:
+                    started = time.monotonic()
+                    response = searcher.find(profile, revision, query)
+                    timings.append({**response.pop("timing"),
+                                    "lookup_ms": round((time.monotonic() - started) * 1000)})
+                    evidence.append(response)
+            responses[reuse] = evidence
+            trials.append({"reuse": reuse, "elapsed_ms": round((time.monotonic() - batch_started) * 1000),
+                           "queries": timings})
+        if responses[False] != responses[True]:
+            raise AgentError("cold and reused MCP sessions returned different evidence")
+    return {"revision": revision, "queries": len(queries), "paired_trials": repeats,
+            "identical_evidence": True, "trials": trials}
