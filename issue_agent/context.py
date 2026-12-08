@@ -21,12 +21,23 @@ def function_ranges(content):
     except (SyntaxError, RecursionError, ValueError):
         return []
     results = []
+    lines = content.split("\n")
+
+    def decorator_start(item):
+        # A parenthesized decorator's expression lineno points at the inner line;
+        # walk back to the '@' that opens the decorator.
+        index = item.lineno - 1
+        while index >= 0:
+            if lines[index].lstrip().startswith("@"):
+                return index + 1
+            index -= 1
+        return item.lineno
 
     def scan(node, scope):
         if isinstance(node, (ast.ClassDef, *FUNCTIONS)):
             scope = (*scope, node.name)
         if isinstance(node, FUNCTIONS):
-            begin = min((item.lineno for item in node.decorator_list), default=node.lineno)
+            begin = min((decorator_start(item) for item in node.decorator_list), default=node.lineno)
             results.append((".".join(scope), begin, node.end_lineno))
         for child in ast.iter_child_nodes(node):
             scan(child, scope)
