@@ -40,6 +40,16 @@ docker build --build-arg PYTHON_IMAGE=public.ecr.aws/docker/library/python:3.12-
 .\.venv\Scripts\python.exe -m issue_agent serve
 ```
 
+维护者有可复现的输入时，可以用 `--repro` 附上经过确认的 JSON。例如，下面的例子固定 `humanize` 的单位换算精度。
+
+```json
+{"module":"humanize","function":"metric","args":[999.9,"V"],"expected":"1.00 kV"}
+```
+
+将它保存为 `repro.json`，再运行 `python -m issue_agent run --issue https://github.com/OWNER/REPO/issues/123 --repro repro.json`。本地 Issue 同样支持 `--file issue.json --repro repro.json`。当前支持固定仓库内返回 JSON 值的公开 Python 函数，`kwargs` 可选。升级后首次使用需要重新构建沙箱镜像。
+
+同一个复现例先在固定基线上运行，再验证通过原有 pytest 的候选。审批页展示期望值、基线输出和候选输出。基线必须先观察到不一致，候选必须匹配期望。专项断言失败会消耗原有修复预算并把实际值和期望值交给下一轮。无法复现或无法取得实际值时转人工处理。复现输入与两次结果纳入审批指纹。缺少复现样例的任务在审批页标记为“待人工验证”。隐藏评测断言另由评测器执行。
+
 ```powershell
 .\.venv\Scripts\python.exe -m issue_agent show <任务ID>
 .\.venv\Scripts\python.exe -m issue_agent approve <任务ID> --digest <review_digest> --note "已核对 diff 和 pytest"
@@ -165,3 +175,27 @@ GitHub 发布、合入观察和比例计算已验证接口行为。真实仓库�
 | 平均进入审批前耗时 | 6.23 秒 | 7.44 秒 |
 
 本轮有 4 题触发补检索。最后的上下文覆盖提高后，仍有候选未通过独立验证，报告保留了每题结果。另在同一个 boltons 提交上做 5 轮配对测试，每轮进行两次同样的 MCP 查询。复用会话的中位总耗时为 2.44 秒，每次新开会话为 4.49 秒，两种方式返回的检索证据逐项一致。可分享版本保留来源、测试状态、分题结果和每轮耗时。 [可分享的评测数据](evidence/portfolio-results.json)
+
+### 专项验证、函数级检索与 CI
+
+旧候选在 296 个原有测试全过时仍输出 `1 kV`。专项验证看到基线 `1000 V`、候选 `1 kV`、期望 `1.00 kV`，将任务退回修复并在重复候选熔断时转人工。真实 DeepSeek 的新候选通过了 296 个原有测试、专项验证和独立历史断言，停在本地待审批。
+
+补检索现在按 Python AST 展开命中的完整函数，保留装饰器与原始行号，沿用 14 KiB 左右的单文件预算与 56,000 字节的上下文预算。源码片段仍由固定 Git 提交读取。首轮沿用行窗口。Trace 保存交给模型的源码行范围，评测可检查完整函数是否出现。
+
+| 两轮实验，每组 10 题各跑两次 | 完整函数覆盖 | 通过独立验收 | 每个通过试验分摊 token |
+| --- | ---: | ---: | ---: |
+| 第一轮，行窗口 | 14/26 | 15/20 | 25,663 |
+| 第一轮，每次都展开 AST | 19/26 | 14/20 | 29,445 |
+| 第二轮，行窗口 | 14/26 | 14/20 | 28,246 |
+| 第二轮，仅补检索展开 AST | 20/26 | 18/20 | 22,918 |
+
+两轮均包含 8 个开发案例和来自独立仓库 `packaging` 的 2 个案例。第二轮的留出用例两组均为 4/4。每个通过试验分摊 token 是整组输入与输出 token 总数除以通过数。两轮的模型调用时序不同，表内结论按轮比较。逐题结果保留失败归因、基线验证和重复编号。 [评测与审批证据](evidence/verification-results.json) · [packaging 变更记录](https://packaging.pypa.io/en/stable/changelog.html)
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --require-docker --basetemp .state/pytest-ci
+.\.venv\Scripts\python.exe -m issue_agent history --split all --verify-only
+.\.venv\Scripts\python.exe -m issue_agent history --split all --compare-context --k 2 --jobs 3
+.\.venv\Scripts\python.exe -m issue_agent history --split holdout --compare-context --k 2 --min-resolved 1
+```
+
+GitHub Actions 对每个 PR 执行强制 Docker 回归和历史用例基线验证。回归包括补检索预算、澄清、越权、错误候选和审批指纹。可手动触发真实模型留出评测，使用仓库配置的 `DEEPSEEK_API_KEY`。真实模型验收低于 `--min-resolved` 会退出失败并保留报告。`--verify-only` 检查历史用例的红绿基线，可在没有模型凭据时运行。

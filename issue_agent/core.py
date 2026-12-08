@@ -278,7 +278,7 @@ def search(files: dict[str, Blob], query: str, limit: int = 6) -> list[dict]:
         if stem.endswith("utils") and len(stem) >= 8:
             filename.add(stem.removesuffix("utils"))
         ranked_lines = []
-        for number, line in enumerate(content.splitlines(), 1):
+        for number, line in enumerate(content.split("\n"), 1):
             matches = tokens.intersection(search_terms(line))
             if matches:
                 definition = re.match(r"\s*(?:async\s+def|def|class)\s+(\w+)", line)

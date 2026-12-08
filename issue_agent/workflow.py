@@ -9,7 +9,9 @@ import uuid
 from contextlib import nullcontext
 from dataclasses import asdict
 
+from . import reproduction
 from .adapters import DeepSeekPlanner, GitHub, GitHubPublisher, issue_data, render_diff, validate_plan
+from .context import source_excerpt
 from .control import ControlPolicy, ControlStop, ToolError, ToolResult, queue_wait_ms, tool_error
 from .core import AgentError, PolicyError, Repository, archive, digest
 from .mcp_server import MCPRepositorySearch
@@ -20,32 +22,24 @@ from .store import Store, now
 MAX_ATTEMPTS = 3
 ACTIVE = {"intake", "submitted", "located", "patched"}
 CONTEXT_BYTES = 56_000
-FILE_CONTEXT_BYTES = 14_000
-
-
-def source_excerpt(content, matches):
-    if len(content.encode()) <= FILE_CONTEXT_BYTES:
-        return content
-    lines = content.splitlines(keepends=True)
-    anchors = matches or [1]
-    ranges = []
-    for anchor in sorted(set(anchors)):
-        begin, end = max(0, anchor - 15), min(len(lines), anchor + 24)
-        if ranges and begin <= ranges[-1][1]:
-            ranges[-1] = (ranges[-1][0], end)
-        else:
-            ranges.append((begin, end))
-    excerpt = "\n".join(
-        f"--- original lines {begin + 1}–{end} ---\n" + "".join(lines[begin:end])
-        for begin, end in ranges
-    )
-    return excerpt.encode()[:FILE_CONTEXT_BYTES].decode("utf-8", errors="ignore")
 
 
 def review_digest(task):
-    return digest({key: task[key] for key in (
+    evidence = {key: task[key] for key in (
         "id", "issue", "target", "profile", "base_sha", "image", "candidate", "test"
-    )})
+    )}
+    if "reproduction" in task:
+        evidence.update(reproduction=task["reproduction"], issue_check=task.get("issue_check"))
+    return digest(evidence)
+
+
+def issue_verified(task):
+    evidence = task.get("issue_check") or {}
+    return "reproduction" not in task or (
+        evidence.get("baseline", {}).get("verdict") == "mismatch"
+        and evidence.get("candidate", {}).get("verdict") == "matched"
+        and evidence.get("candidate_digest") == digest(task["candidate"]["changes"])
+    )
 
 
 def reviewer():
@@ -54,7 +48,7 @@ def reviewer():
 
 class Workflow:
     def __init__(self, profile, *, planner=None, runner=None, publisher=None, searcher=None, policy=None,
-                 adaptive=True):
+                 adaptive=True, context_strategy="focused-ast"):
         self.profile = profile
         self.repo = Repository(profile.repo)
         self.store = Store(profile.state)
@@ -64,16 +58,17 @@ class Workflow:
         self.searcher = searcher or MCPRepositorySearch()
         self.policy = policy or ControlPolicy()
         self.adaptive = adaptive and callable(getattr(self.planner, "propose_action", None))
+        self.context_strategy = context_strategy
 
-    def submit_github(self, url):
+    def submit_github(self, url, *, repro=None):
         if not self.profile.github:
             raise PolicyError("configure the GitHub repository first")
         issue = {"title": "GitHub Issue intake", "body": ""}
         if not isinstance(url, str) or len(url) > 350:
             raise PolicyError("invalid GitHub issue URL")
-        return self.submit(issue, target="github", issue_url=url)
+        return self.submit(issue, target="github", issue_url=url, repro=repro)
 
-    def submit(self, issue, *, target="local", base=None, issue_url=None):
+    def submit(self, issue, *, target="local", base=None, issue_url=None, repro=None):
         start = time.monotonic()
         issue = issue_data(issue["title"], issue.get("body", ""), issue.get("number"))
         task = {
@@ -84,8 +79,14 @@ class Workflow:
             "runner": self.runner.name, "attempts": 0, "feedback": None,
             "control_policy": asdict(self.policy),
             "adaptive": self.adaptive,
+            "context_strategy": self.context_strategy,
         }
-        self.record(task, "issue", {"issue": issue, "base_sha": task["base_sha"], "target": target}, start)
+        if repro is not None:
+            task["reproduction"] = {"spec": reproduction.validate(repro), "submitted_by": reviewer()}
+        intake = {"issue": issue, "base_sha": base, "target": target}
+        if "reproduction" in task:
+            intake["reproduction"] = task["reproduction"]
+        self.record(task, "issue", intake, start)
         return task
 
     def record(self, task, step, data, start):
@@ -206,6 +207,15 @@ class Workflow:
                                          lambda: self.runner.identify(self.profile))
             self.record(task, "snapshot", {"base_sha": task["base_sha"], "files": len(files),
                                           "image": task["image"]}, start)
+        if "reproduction" in task:
+            if "issue_check" not in task:
+                baseline = self.run_issue_check(task, files, "baseline")
+                task["issue_check"] = {"baseline": baseline}
+                self.record(task, "issue_check.baseline", baseline, start)
+            baseline = task["issue_check"]["baseline"]
+            if baseline["verdict"] != "mismatch":
+                self.breaker(task, "IssueNotReproduced" if baseline["verdict"] == "matched"
+                             else "IssueCheckUnavailable")
         scope = getattr(self.searcher, "scope", None)
         with scope(self.profile, task["base_sha"]) if scope else nullcontext():
             while task["status"] in ACTIVE:
@@ -243,11 +253,20 @@ class Workflow:
                 anchors.setdefault(path, task.get("context_anchors", {}).get(path, []))
         source_paths += [path for path in editable if path not in source_paths]
         paths = []
+        ranges = {}
         remaining = CONTEXT_BYTES
+        strategy = task.get("context_strategy", "window")
+        if strategy == "focused-ast":
+            strategy = "ast" if focused else "window"
+        task["excerpt_strategy"] = strategy
+        task["context_query"] = query
         for path in source_paths[:6] + [hit["path"] for hit in test_hits]:
-            size = len(source_excerpt(readable[path].text(), anchors.get(path, [])).encode())
+            excerpt = source_excerpt(readable[path].text(), anchors.get(path, []),
+                                     strategy=strategy, query=query)
+            size = len(excerpt.text.encode())
             if size <= remaining:
                 paths.append(path)
+                ranges[path] = excerpt.ranges
                 remaining -= size
         task["context"] = paths
         task["context_anchors"] = {path: anchors.get(path, []) for path in paths}
@@ -257,7 +276,8 @@ class Workflow:
         self.record(task, "locate", {"attempt": task["attempts"] + 1, "paths": paths,
                                      "editable": task["allowed"], "matches": source_hits,
                                      "focused": bool(focused), "timing": hits.get("timing"),
-                                     "transport": self.searcher.name, "base_sha": task["base_sha"]}, start)
+                                     "transport": self.searcher.name, "base_sha": task["base_sha"],
+                                     "context_ranges": ranges, "context_strategy": strategy}, start)
         if not task["allowed"]:
             self.breaker(task, "NoEditableSource")
 
@@ -266,9 +286,10 @@ class Workflow:
             self.breaker(task, "ModelAttemptLimit")
         if self.control(task)["iterations"] >= self.effective_policy(task).max_iterations:
             self.breaker(task, "MaxIterationLimit")
-        context = [{"path": path,
-                    "content": source_excerpt(files[path].text(), task.get("context_anchors", {}).get(path, [])),
-                    "editable": path in task["allowed"]}
+        context = [{"path": path, "editable": path in task["allowed"],
+                    "content": source_excerpt(files[path].text(), task.get("context_anchors", {}).get(path, []),
+                                              strategy=task.get("excerpt_strategy", task.get("context_strategy", "window")),
+                                              query=task.get("context_query", "")).text}
                    for path in task["context"]]
         attempt = task["attempts"] + 1
         task["attempts"] = attempt
@@ -276,7 +297,10 @@ class Workflow:
         search_available = not task.get("search_used") and attempt < MAX_ATTEMPTS
 
         def propose():
-            args = (self.profile, task["issue"], context, attempt, task["feedback"])
+            issue = task["issue"]
+            if "reproduction" in task:
+                issue = {**issue, "maintainer_reproduction": task["reproduction"]["spec"]}
+            args = (self.profile, issue, context, attempt, task["feedback"])
             if adaptive:
                 return self.planner.propose_action(*args, search_available)
             return self.planner.propose(*args)
@@ -355,6 +379,7 @@ class Workflow:
             "Timeout": "avoid the expensive or hanging behavior and use a bounded implementation",
             "RepeatedFailedCandidate": "reuse the failed candidate's evidence and propose a different change",
             "TestFailed": "use the failed assertion to revise the affected behavior",
+            "IssueCheckFailed": "use the observed and expected values to revise the affected behavior",
         }.get(error.error_type, "retry the proposal using the classified tool error")
         state["reflections"] += 1
         task["feedback"] = {
@@ -363,6 +388,13 @@ class Workflow:
         }
         task["status"] = "submitted"
         self.store.save(task, "reflection", {"reflection": state["reflections"], **task["feedback"]})
+
+    def run_issue_check(self, task, files, phase, changes=None):
+        return self.require(
+            task, "issue_check", {"phase": phase, "image": task["image"], "base_sha": task["base_sha"]},
+            lambda: reproduction.check(self.runner, self.profile, task["image"], files,
+                                       changes or {}, task["reproduction"]["spec"]),
+        )
 
     def test(self, task, files, start):
         if self.check_loop(task):
@@ -392,6 +424,22 @@ class Workflow:
         if result:
             task["test"] = result
         if not outcome.error:
+            if "reproduction" in task:
+                check = self.run_issue_check(task, files, "candidate", candidate["changes"])
+                fingerprint = digest(candidate["changes"])
+                task["issue_check"].update(candidate=check, candidate_digest=fingerprint, attempt=task["attempts"])
+                self.record(task, "issue_check.candidate", check, start)
+                if check["verdict"] != "matched":
+                    if check["verdict"] != "mismatch":
+                        self.breaker(task, "IssueCheckUnavailable")
+                    spec = task["reproduction"]["spec"]
+                    feedback = f'Observed {check["actual"]!r}, expected {spec["expected"]!r}'
+                    self.control(task)["failed_candidates"][fingerprint] = {
+                        "attempt": task["attempts"], "output": feedback,
+                    }
+                    self.reflect(task, ToolError("IssueCheckFailed", "candidate does not fix the Issue", True),
+                                 feedback)
+                    return
             task["status"] = "pending_approval"
             task["review_digest"] = review_digest(task)
             self.record(task, "test", {"attempt": task["attempts"], **result,
@@ -421,7 +469,7 @@ class Workflow:
                 actual.encode(), expected.encode()
             ):
                 raise AgentError("review fingerprint changed. Reload the diff before deciding.")
-            if task["test"]["status"] != "passed":
+            if task["test"]["status"] != "passed" or not issue_verified(task):
                 raise AgentError("a passing test run is required")
             audit = {"decision": decision, "digest": actual, "actor": actor, "note": note, "at": now()}
             task["approval"] = audit
@@ -440,7 +488,7 @@ class Workflow:
         candidate = task["candidate"]
         approval = task.get("approval", {})
         if (
-            task["target"] != self.publisher.name or task["test"]["status"] != "passed"
+            task["target"] != self.publisher.name or task["test"]["status"] != "passed" or not issue_verified(task)
             or approval.get("decision") != "approve" or approval.get("digest") != review_digest(task)
             or task["review_digest"] != approval["digest"]
         ):

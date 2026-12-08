@@ -76,7 +76,7 @@ def trace_timing(spans):
     totals = {"queue_ms": 0, "model_ms": 0, "retrieval_ms": 0, "tool_ms": 0,
               "validation_ms": 0, "publication_ms": 0, "reflections": 0, "breakers": 0}
     categories = {"model": "model_ms", "search_repository": "retrieval_ms",
-                  "pytest": "validation_ms", "publish_pr": "publication_ms"}
+                  "pytest": "validation_ms", "issue_check": "validation_ms", "publish_pr": "publication_ms"}
     for span in spans:
         step = span["step"]
         if step == "queue":

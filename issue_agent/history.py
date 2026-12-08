@@ -15,9 +15,10 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
+from .context import function_ranges
 from .control import trace_timing
 from .core import AgentError, Blob, MAX_REPO_BYTES, Profile, Repository, archive, capture, safe_path
-from .history_cases import CASES
+from .history_cases import CASES, HOLDOUT
 from .mcp_server import MCPRepositorySearch
 from .runner import DockerRunner
 from .workflow import Workflow
@@ -113,8 +114,20 @@ def first_recall(located, case, limit):
     return len(set(ranked).intersection(case.files)) / len(case.files)
 
 
-def replay_case(case, profile, image, base, files, runner, state, adaptive):
-    workflow = Workflow(replace(profile, state=state), runner=runner, adaptive=adaptive)
+def symbol_hits(case, files, locations):
+    ranges = [(path, begin, end) for path, symbol in case.symbols
+              for name, begin, end in function_ranges(files[path].text()) if name == symbol]
+    if len(ranges) != len(case.symbols):
+        raise AgentError(f"{case.name}: target functions must identify unique definitions in the pinned snapshot")
+    seen = sum(any(low <= begin and end <= high
+                   for location in locations for low, high in location.get("context_ranges", {}).get(path, []))
+               for path, begin, end in ranges)
+    return {"shown": seen, "targets": len(ranges)}
+
+
+def replay_case(case, profile, image, base, files, runner, state, mode, adaptive, context_strategy):
+    workflow = Workflow(replace(profile, state=state), runner=runner, adaptive=adaptive,
+                        context_strategy=context_strategy)
     task = workflow.submit({"title": case.title, "body": case.body}, base=base)
     start = time.monotonic()
     error = None
@@ -135,13 +148,14 @@ def replay_case(case, profile, image, base, files, runner, state, adaptive):
         passed = oracle["status"] == "passed"
     usages = [r["usage"] for r in model_rows if r.get("usage")]
     return {
-        "case": case.name, "mode": "adaptive" if adaptive else "fixed",
+        "case": case.name, "mode": mode,
         "passed": passed, "status": task["status"], "stop": task.get("stop", {}).get("reason"),
         "error": error, "original_tests_passed": task["status"] == "pending_approval",
         "independent_check": check_summary(oracle) if oracle else None,
         "first_recall_at_1": first_recall(first, case, 1),
         "first_recall_at_3": first_recall(first, case, 3),
         "final_context_recall": len(set(last.get("editable", [])).intersection(case.files)) / len(case.files),
+        "function_coverage": symbol_hits(case, files, locations),
         "model_calls": task["attempts"], "focused_search": bool(task.get("search_used")),
         "clarification": task["status"] == "needs_human" and bool(task.get("clarification")),
         "input_tokens": sum(u.get("input_tokens") or 0 for u in usages),
@@ -151,11 +165,15 @@ def replay_case(case, profile, image, base, files, runner, state, adaptive):
     }
 
 
-def replay_history(root, case_names=(), jobs=2, verify_only=False, progress=None):
-    cases = [case for case in CASES if not case_names or case.name in case_names]
+def replay_history(root, case_names=(), jobs=2, verify_only=False, progress=None, *,
+                   split="dev", k=1, compare_context=False, candidate_context="focused-ast"):
+    corpus = {"dev": CASES, "holdout": HOLDOUT, "all": CASES + HOLDOUT}[split]
+    cases = [case for case in corpus if not case_names or case.name in case_names]
     if set(case_names).difference(case.name for case in cases):
         raise AgentError("unrecognized historical case")
     runner = DockerRunner()
+    variants = (("window", True, "window"), (candidate_context, True, candidate_context)) if compare_context else (
+        ("fixed", False, "window"), ("adaptive", True, candidate_context))
     run = root.resolve() / uuid.uuid4().hex
     upstreams = {}
     for upstream in dict.fromkeys(case.upstream for case in cases):
@@ -184,27 +202,40 @@ def replay_history(root, case_names=(), jobs=2, verify_only=False, progress=None
         row = {"case": case.name, "reference": case.url, "old_sha": case.upstream.before,
                "fixed_sha": case.upstream.fixed, "old_zip_sha256": before_hash, "fixed_zip_sha256": fixed_hash,
                "sandbox": image, "old_original_tests": control, "old_oracle": check_summary(old),
-               "fixed_oracle": check_summary(new), "eligible": eligible, "trials": []}
+               "fixed_oracle": check_summary(new), "eligible": eligible,
+               "corpus": "holdout" if case in HOLDOUT else "dev", "trials": []}
         if progress:
             progress(case.name, "controls passed" if eligible else "controls failed")
         if eligible and not verify_only:
-            modes = (False, True) if index % 2 == 0 else (True, False)
-            for adaptive in modes:
-                state = profile.state.parent / f"{case.name}-{int(adaptive)}.sqlite3"
-                trial = replay_case(case, profile, image, base, files, runner, state, adaptive)
-                row["trials"].append(trial)
-                if progress:
-                    progress(case.name, trial["mode"] + ": " + ("passed" if trial["passed"] else "unresolved"))
+            for repeat in range(1, k + 1):
+                arms = variants if (index + repeat) % 2 else tuple(reversed(variants))
+                for mode, adaptive, context_strategy in arms:
+                    state = profile.state.parent / f"{case.name}-{mode}-{repeat}.sqlite3"
+                    trial = replay_case(case, profile, image, base, files, runner, state,
+                                        mode, adaptive, context_strategy)
+                    trial["repeat"] = repeat
+                    row["trials"].append(trial)
+                    if progress:
+                        progress(case.name, f"{mode} {repeat}/{k}: " +
+                                 ("passed" if trial["passed"] else "unresolved"))
         return row
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = [pool.submit(run_case, index, case) for index, case in enumerate(cases)]
         rows = [future.result() for future in futures]
     modes = {}
-    for mode in ("fixed", "adaptive"):
+    for mode, _, _ in variants:
         trials = [trial for row in rows for trial in row["trials"] if trial["mode"] == mode]
         if trials:
-            modes[mode] = {"resolved": sum(t["passed"] for t in trials), "trials": len(trials),
+            resolved = sum(t["passed"] for t in trials)
+            total_tokens = sum(t["input_tokens"] + t["output_tokens"] for t in trials)
+            targets = sum(t["function_coverage"]["targets"] for t in trials)
+            covered = sum(t["function_coverage"]["shown"] for t in trials)
+            by_case = {row["case"]: [t["passed"] for t in row["trials"] if t["mode"] == mode] for row in rows}
+            modes[mode] = {"resolved": resolved, "trials": len(trials),
+                           "pass_power_k_cases": sum(len(items) == k and all(items) for items in by_case.values()),
+                           "function_coverage": {"shown": covered, "targets": targets},
+                           "tokens_per_resolved_trial": round(total_tokens / resolved) if resolved else None,
                            "first_recall_at_1": statistics.mean(t["first_recall_at_1"] for t in trials),
                            "first_recall_at_3": statistics.mean(t["first_recall_at_3"] for t in trials),
                            "final_context_recall": statistics.mean(t["final_context_recall"] for t in trials),
@@ -213,7 +244,8 @@ def replay_history(root, case_names=(), jobs=2, verify_only=False, progress=None
                            "output_tokens": sum(t["output_tokens"] for t in trials),
                            "focused_searches": sum(t["focused_search"] for t in trials),
                            "clarifications": sum(t["clarification"] for t in trials)}
-    return {"schema_version": 1, "model": next(iter(upstreams.values()))[0].model, "jobs": jobs,
+    return {"schema_version": 2, "model": next(iter(upstreams.values()))[0].model, "jobs": jobs, "split": split, "k": k,
+            "candidate_mode": variants[-1][0],
             "eligible": sum(row["eligible"] for row in rows), "cases": rows, "modes": modes}
 
 

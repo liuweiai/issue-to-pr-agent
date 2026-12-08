@@ -280,9 +280,14 @@ class GitHubPublisher:
             github.request("/git/refs", "POST", {"ref": "refs/heads/" + branch, "sha": head})
         if github.branch(profile.base) != base or github.branch(branch) != head:
             raise AgentError("GitHub refs changed during publication. Inspect the branch before resuming.")
+        issue_evidence = (
+            "Maintainer reproduction: observed a mismatch on the base and passed on the candidate."
+            if task.get("reproduction") else "Issue-specific behavior: manual verification."
+        )
         return self.result(github.request("/pulls", "POST", {
             "title": f"Propose maintenance for issue #{number}",
-            "body": f"Refs #{number}\n\nCandidate tested in Docker and approved locally.\n\n{marker}",
+            "body": (f"Refs #{number}\n\nTested in Docker and approved locally.\n"
+                     f"Base commit: `{base}`\n\n{issue_evidence}\n\n{marker}"),
             "head": branch, "base": profile.base, "draft": True,
         }))
 

@@ -46,6 +46,7 @@ def parser():
     sources = run.add_mutually_exclusive_group(required=True)
     sources.add_argument("--issue", help="GitHub Issue URL")
     sources.add_argument("--file", type=Path, help="local JSON containing title and body")
+    run.add_argument("--repro", type=Path, help="maintainer-confirmed JSON reproduction example")
     for name in ("show", "trace", "resume", "approve", "reject", "observe-merge"):
         command = commands.add_parser(name)
         command.add_argument("id")
@@ -77,6 +78,11 @@ def parser():
     history = commands.add_parser("history", help="compare fixed and adaptive repair on public historical bugs")
     history.add_argument("--case", action="append", default=[])
     history.add_argument("--jobs", type=int, default=2)
+    history.add_argument("--split", choices=("dev", "holdout", "all"), default="dev")
+    history.add_argument("--k", type=int, default=1, help="paired trials per case")
+    history.add_argument("--compare-context", action="store_true", help="compare context strategies with adaptive planning in both arms")
+    history.add_argument("--candidate-context", choices=("ast", "focused-ast"), default="focused-ast")
+    history.add_argument("--min-resolved", type=int, default=1, help="minimum passing trials in the candidate arm")
     history.add_argument("--verify-only", action="store_true", help="check the upstream red/green controls")
     history.add_argument("--report", type=Path, default=Path(".state/history-report.json"))
     sessions = commands.add_parser("compare-mcp", help="compare fresh versus reused MCP sessions")
@@ -125,13 +131,21 @@ def execute(args):
     if args.action == "history":
         from .history import replay_history
 
-        if not 1 <= args.jobs <= 4:
-            raise AgentError("jobs must be 1–4")
+        if not 1 <= args.jobs <= 4 or not 1 <= args.k <= 10 or args.min_resolved < 0:
+            raise AgentError("history requires 1–4 jobs, 1–10 pairs and a nonnegative minimum")
         report = replay_history(Path(".state/history"), args.case, args.jobs, args.verify_only,
-                                lambda name, status: print(f"{name}: {status}", file=sys.stderr, flush=True))
+                                lambda name, status: print(f"{name}: {status}", file=sys.stderr, flush=True),
+                                split=args.split, k=args.k, compare_context=args.compare_context,
+                                candidate_context=args.candidate_context)
+        candidate = report["modes"].get(report["candidate_mode"], {})
+        report["gate"] = {"controls_valid": report["eligible"] == len(report["cases"]),
+                          "min_resolved": None if args.verify_only else args.min_resolved,
+                          "passed": report["eligible"] == len(report["cases"]) and
+                          (args.verify_only or candidate.get("resolved", 0) >= args.min_resolved)}
         write_report(args.report, report)
-        print_json({"report": str(args.report), "eligible": report["eligible"], "modes": report["modes"]})
-        return 0 if report["eligible"] == len(report["cases"]) else 1
+        print_json({"report": str(args.report), "eligible": report["eligible"],
+                    "modes": report["modes"], "gate": report["gate"]})
+        return 0 if report["gate"]["passed"] else 1
     if args.action == "experiment":
         if not 1 <= args.k <= 10:
             raise AgentError("k must be 1–10")
@@ -176,14 +190,23 @@ def execute(args):
     elif args.action == "run":
         if args.demo:
             raise AgentError("use the demo command for the synthetic repository")
+        spec = None
+        if args.repro:
+            from .reproduction import LIMIT, validate
+
+            with args.repro.open("rb") as handle:
+                raw = handle.read(LIMIT + 1)
+            if len(raw) > LIMIT:
+                raise AgentError("reproduction file is too large")
+            spec = validate(json.loads(raw))
         if args.issue:
-            task = workflow.submit_github(args.issue)
+            task = workflow.submit_github(args.issue, repro=spec)
         else:
             with args.file.open("rb") as handle:
                 raw = handle.read(80_001)
             if len(raw) > 80_000:
                 raise AgentError("local Issue file is too large")
-            task = workflow.submit(json.loads(raw))
+            task = workflow.submit(json.loads(raw), repro=spec)
         print_json(description(workflow.resume(task["id"])))
     elif args.action == "list":
         print_json([description(task) for task in workflow.store.list()])

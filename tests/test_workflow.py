@@ -43,7 +43,7 @@ def submit(setup, workflow, target="demo"):
     return workflow.submit(setup[0].issue(), target=target)["id"]
 
 
-@pytest.mark.parametrize("second_action", ["patch", "search", "clarify"])
+@pytest.mark.parametrize("second_action", ["patch", "search", "clarify", "budget"])
 def test_adaptive_search_is_persisted_and_bounded(setup, second_action):
     case, profile, publisher = setup
 
@@ -56,11 +56,13 @@ def test_adaptive_search_is_persisted_and_bounded(setup, second_action):
                 return {"action": "clarify", "reason": "What should happen below the lower bound?"}, {}
             return self.propose(profile, issue, context, attempt, feedback)
 
-    workflow = Workflow(profile, planner=AdaptivePlanner(case), runner=TestRunner(), publisher=publisher)
+    policy = ControlPolicy(max_iterations=6) if second_action == "budget" else None
+    workflow = Workflow(profile, planner=AdaptivePlanner(case), runner=TestRunner(), publisher=publisher,
+                        policy=policy)
     task_id = submit(setup, workflow)
     result = workflow.resume(task_id)
     trace = workflow.store.trace(task_id)
-    assert result["attempts"] == 2
+    assert result["attempts"] == (1 if second_action == "budget" else 2)
     locations = [span["data"] for span in trace if span["step"] == "locate"]
     assert [item["focused"] for item in locations] == [False, True]
     assert locations[1]["timing"]["reused"] == 1
@@ -68,7 +70,8 @@ def test_adaptive_search_is_persisted_and_bounded(setup, second_action):
     if second_action == "patch":
         assert result["status"] == "pending_approval"
     else:
-        expected = "ClarificationRequested" if second_action == "clarify" else "ContextActionPolicyViolation"
+        expected = {"clarify": "ClarificationRequested", "search": "ContextActionPolicyViolation",
+                    "budget": "MaxIterationLimit"}[second_action]
         assert result["status"] == "needs_human"
         assert result["stop"]["reason"] == expected
         assert not any(span["step"] == "test" for span in trace)

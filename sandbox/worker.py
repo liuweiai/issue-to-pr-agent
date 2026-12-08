@@ -40,6 +40,11 @@ def main():
             suites = ET.parse(xml).getroot().findall("testsuite")
             counts = {key: sum(int(suite.attrib.get(key, 0)) for suite in suites)
                       for key in ("tests", "failures", "errors", "skipped")}
+            if tests == "issue_agent_reproduction":
+                properties = [prop.get("value") for suite in suites for prop in
+                              suite.findall("./testcase/properties/property[@name='issue_observed_json']")]
+                if len(properties) == 1 and properties[0] is not None and len(properties[0]) <= 4096:
+                    counts["issue_observed_json"] = properties[0]
         except (ET.ParseError, ValueError):
             pass
     print("ISSUE_AGENT_REPORT " + json.dumps({"pytest_exit": result.returncode, **counts}), flush=True)

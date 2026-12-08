@@ -1,0 +1,56 @@
+name: Agent verification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      live_eval:
+        description: Run paired DeepSeek evaluation on the held-out repository
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: docker build --tag issue-agent-sandbox:0.1 sandbox
+      - run: python -m pytest -q --require-docker
+      - run: python -m issue_agent history --split all --verify-only --report .state/controls.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-controls
+          path: .state/controls.json
+          include-hidden-files: true
+
+  live-evaluation:
+    if: github.event_name == 'workflow_dispatch' && inputs.live_eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: docker build --tag issue-agent-sandbox:0.1 sandbox
+      - run: python -m issue_agent history --split holdout --compare-context --k 2 --min-resolved 1 --report .state/model-eval.json
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: heldout-model-evaluation
+          path: .state/model-eval.json
+          include-hidden-files: true

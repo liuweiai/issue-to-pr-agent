@@ -34,6 +34,8 @@ button{border:1px solid #79d3bf;border-radius:6px;background:#8fe6d5;color:#1227
 button[value=reject]{background:transparent;color:#f4b0b5;border-color:#805258}
 textarea{display:block;width:100%;margin-top:5px;background:#101419;color:inherit;border:1px solid #435662;border-radius:5px;padding:8px;font:inherit}
 summary{cursor:pointer}ol{padding-left:22px}.task{display:block;color:inherit}.task small{display:block}.error{color:#ffc1c1}
+table{width:100%;border-collapse:collapse}th,td{padding:6px 12px 6px 0;border-top:1px solid #314048;text-align:left}
+td{overflow-wrap:anywhere}
 @media(max-width:700px){.grid{grid-template-columns:1fr}}
 """
 
@@ -51,6 +53,30 @@ def field(name, value):
     return f'<input type="hidden" name="{name}" value="{html.escape(value)}">'
 
 
+def issue_check_view(task):
+    if "reproduction" not in task:
+        return '<section><h2>Issue 专项验证</h2><p>待人工验证 · 未提供复现样例</p></section>'
+    spec = task["reproduction"]["spec"]
+    evidence = task.get("issue_check", {})
+    esc = html.escape
+    labels = {"mismatch": "与预期不同", "matched": "符合预期", "unverified": "无法观测"}
+    rows = []
+    for key, label in (("baseline", "基线"), ("candidate", "候选")):
+        result = evidence.get(key, {})
+        if key == "candidate" and evidence.get("attempt"):
+            label += f'（第 {evidence["attempt"]} 次）'
+        actual = esc(json.dumps(result["actual"], ensure_ascii=False)) if "actual" in result else "—"
+        verdict = labels.get(result.get("verdict"), "待验证")
+        rows.append(f'<tr><th scope="row">{label}</th><td><code>{actual}</code></td><td>{verdict}</td></tr>')
+    call = esc(f'{spec["module"]}.{spec["function"]}')
+    inputs = esc(json.dumps({"args": spec["args"], "kwargs": spec["kwargs"]}, ensure_ascii=False))
+    expected = esc(json.dumps(spec["expected"], ensure_ascii=False))
+    return (f'<section><h2>Issue 专项验证</h2><p><code>{call}</code> · 输入 <code>{inputs}</code></p>'
+            f'<p>期望 <code>{expected}</code></p><table><thead><tr><th scope="col">版本</th>'
+            '<th scope="col">实际输出</th><th scope="col">结果</th></tr></thead><tbody>'
+            + "".join(rows) + "</tbody></table></section>")
+
+
 def task_view(task, trace, csrf):
     esc = html.escape
     status = task["status"]
@@ -62,6 +88,7 @@ def task_view(task, trace, csrf):
     elif stop := task.get("stop"):
         body += f'<section><h2>熔断原因</h2><pre>{esc(json.dumps(stop, ensure_ascii=False, indent=2))}</pre></section>'
     body += f'<details><summary>Issue 内容</summary><pre>{esc(task["issue"]["body"])}</pre></details>'
+    body += issue_check_view(task)
     models = [item["data"] for item in trace if item["step"] == "model" and item["data"].get("diff")]
     candidate = task.get("candidate") or (models[-1] if models else None)
     report = task.get("test", {})
