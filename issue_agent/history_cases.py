@@ -10,6 +10,7 @@ class Upstream:
     fixed: str
     source: str
     original_tests: tuple[str, ...]
+    test_directory: str = "tests"
 
 
 BOLTONS = Upstream(

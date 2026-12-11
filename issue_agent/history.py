@@ -16,13 +16,15 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
+from .adapters import DeepSeekPlanner
 from .context import function_ranges
+from .context_holdout import CONTEXT_HOLDOUT, FOLLOWUP_QUERIES
 from .control import trace_timing
 from .core import AgentError, Blob, MAX_REPO_BYTES, Profile, Repository, archive, capture, safe_path
 from .history_cases import CASES, HOLDOUT
 from .mcp_server import MCPRepositorySearch
 from .runner import DockerRunner
-from .workflow import Workflow
+from .workflow import MAX_ATTEMPTS, Workflow
 
 HUMANIZE_WHEELS = {
     "2ddb5903cdc1c7e6eb6b083f4f99f73db50aecd9": (
@@ -63,8 +65,8 @@ def upstream_files(root, upstream, revision):
     else:
         raw = cache.read_bytes()
     files = {}
-    tests = {"tests/" + name for name in upstream.original_tests}
-    tests.update({"tests/__init__.py", "tests/conftest.py"})
+    tests = {f"{upstream.test_directory}/{name}": f"tests/{name}"
+             for name in (*upstream.original_tests, "__init__.py", "conftest.py")}
     # These two pinned semver fixtures are Git symlinks to runnable doc examples.
     # Replay their exact archive contents as ordinary files in the test directory.
     fixture_sources = {}
@@ -93,6 +95,7 @@ def upstream_files(root, upstream, revision):
                 path = fixture_sources[path]
             elif entry.is_dir() or not (path.startswith(upstream.source) or path in tests):
                 continue
+            path = tests.get(path, path)
             if not safe_path(path) or path in files or entry.file_size > MAX_REPO_BYTES:
                 raise AgentError("unsupported upstream archive entry")
             files[path] = Blob("100644", source.read(entry))
@@ -149,9 +152,26 @@ def symbol_hits(case, files, locations):
     return {"shown": seen, "targets": len(ranges)}
 
 
-def replay_case(case, profile, image, base, files, runner, state, mode, adaptive, context_strategy):
+class FixedFollowupPlanner(DeepSeekPlanner):
+    """Use a common query for attempt one, then delegate repairs to DeepSeek."""
+
+    def __init__(self, query):
+        self.query = query
+
+    def propose_action(self, profile, issue, context, attempt, feedback, search_available):
+        if attempt == 1 and search_available:
+            return {
+                "action": "search", "query": self.query,
+                "reason": "Use the preselected query to compare context strategies.",
+            }, {"provider": "fixed_followup"}
+        return super().propose_action(profile, issue, context, attempt, feedback, search_available)
+
+
+def replay_case(case, profile, image, base, files, runner, state, mode, adaptive, context_strategy,
+                *, followup_query=None):
+    planner = FixedFollowupPlanner(followup_query) if followup_query else None
     workflow = Workflow(replace(profile, state=state), runner=runner, adaptive=adaptive,
-                        context_strategy=context_strategy)
+                        context_strategy=context_strategy, planner=planner)
     task = workflow.submit({"title": case.title, "body": case.body}, base=base)
     start = time.monotonic()
     error = None
@@ -165,12 +185,14 @@ def replay_case(case, profile, image, base, files, runner, state, mode, adaptive
     locations = [s["data"] for s in spans if s["step"] == "locate"]
     first = locations[0] if locations else {}
     last = locations[-1] if locations else {}
+    followup = next((location for location in locations if location.get("focused")), None)
     model_rows = [s["data"] for s in spans if s["step"] == "model"]
     passed, oracle = False, None
     if task["status"] == "pending_approval":
         oracle = oracle_report(case, runner, profile, image, files, task["candidate"]["changes"])
         passed = oracle["status"] == "passed"
     usages = [r["usage"] for r in model_rows if r.get("usage")]
+    scripted_attempts = sum(usage.get("provider") == "fixed_followup" for usage in usages)
     return {
         "case": case.name, "mode": mode,
         "passed": passed, "status": task["status"], "stop": task.get("stop", {}).get("reason"),
@@ -180,7 +202,9 @@ def replay_case(case, profile, image, base, files, runner, state, mode, adaptive
         "first_recall_at_3": first_recall(first, case, 3),
         "final_context_recall": len(set(last.get("editable", [])).intersection(case.files)) / len(case.files),
         "function_coverage": symbol_hits(case, files, locations),
-        "model_calls": task["attempts"], "focused_search": bool(task.get("search_used")),
+        "model_calls": task["attempts"] - scripted_attempts, "focused_search": bool(task.get("search_used")),
+        "focused_context": {"strategy": followup["context_strategy"],
+                            "function_coverage": symbol_hits(case, files, [followup])} if followup else None,
         "clarification": task["status"] == "needs_human" and bool(task.get("clarification")),
         "input_tokens": sum(u.get("input_tokens") or 0 for u in usages),
         "output_tokens": sum(u.get("output_tokens") or 0 for u in usages),
@@ -192,8 +216,13 @@ def replay_case(case, profile, image, base, files, runner, state, mode, adaptive
 
 
 def replay_history(root, case_names=(), jobs=2, verify_only=False, progress=None, *,
-                   split="dev", k=1, compare_context=False, candidate_context="focused-ast"):
-    corpus = {"dev": CASES, "holdout": HOLDOUT, "all": CASES + HOLDOUT}[split]
+                   split="dev", k=1, compare_context=False, candidate_context="focused-ast",
+                   fixed_followup=False):
+    if fixed_followup and (split != "context-holdout" or not compare_context or candidate_context != "focused-ast"
+                           or verify_only):
+        raise AgentError("fixed follow-up requires the context holdout and a window vs focused-ast repair comparison")
+    corpus = {"dev": CASES, "holdout": HOLDOUT, "context-holdout": CONTEXT_HOLDOUT,
+              "all": CASES + HOLDOUT}[split]
     cases = [case for case in corpus if not case_names or case.name in case_names]
     if set(case_names).difference(case.name for case in cases):
         raise AgentError("unrecognized historical case")
@@ -229,7 +258,11 @@ def replay_history(root, case_names=(), jobs=2, verify_only=False, progress=None
                "fixed_sha": case.upstream.fixed, "old_zip_sha256": before_hash, "fixed_zip_sha256": fixed_hash,
                "sandbox": image, "old_original_tests": control, "old_oracle": check_summary(old),
                "fixed_oracle": check_summary(new), "eligible": eligible,
-               "corpus": "holdout" if case in HOLDOUT else "dev", "trials": []}
+               "corpus": "context-holdout" if case in CONTEXT_HOLDOUT else "holdout" if case in HOLDOUT else "dev",
+               "trials": []}
+        followup_query = FOLLOWUP_QUERIES[case.name] if fixed_followup else None
+        if followup_query:
+            row["followup_query"] = followup_query
         if progress:
             progress(case.name, "controls passed" if eligible else "controls failed")
         if eligible and not verify_only:
@@ -238,7 +271,7 @@ def replay_history(root, case_names=(), jobs=2, verify_only=False, progress=None
                 for mode, adaptive, context_strategy in arms:
                     state = profile.state.parent / f"{case.name}-{mode}-{repeat}.sqlite3"
                     trial = replay_case(case, profile, image, base, files, runner, state,
-                                        mode, adaptive, context_strategy)
+                                        mode, adaptive, context_strategy, followup_query=followup_query)
                     trial["repeat"] = repeat
                     row["trials"].append(trial)
                     if progress:
@@ -271,6 +304,7 @@ def replay_history(root, case_names=(), jobs=2, verify_only=False, progress=None
                            "focused_searches": sum(t["focused_search"] for t in trials),
                            "clarifications": sum(t["clarification"] for t in trials)}
     return {"schema_version": 2, "model": next(iter(upstreams.values()))[0].model, "jobs": jobs, "split": split, "k": k,
+            "action_budget": MAX_ATTEMPTS, "search_protocol": "fixed-first" if fixed_followup else "model-selected",
             "candidate_mode": variants[-1][0],
             "eligible": sum(row["eligible"] for row in rows), "cases": rows, "modes": modes}
 

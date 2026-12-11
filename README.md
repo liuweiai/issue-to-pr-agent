@@ -294,3 +294,26 @@ GitHub Actions 对每个 PR 执行强制 Docker 回归和历史用例基线验�
 **失败案例。** 嵌套许可证表达式要求把 `(( apache-2.0 ))` 规范化为 `((Apache-2.0))`，并保留完整表达式的嵌套括号。该用例四轮候选均通过原有测试并到达待审批。评测器单独执行目标断言，其中三轮失败并计为未修复。[独立断言](issue_agent/history_cases.py) · [上游修复](https://github.com/pypa/packaging/pull/931)
 
 本次八轮均未触发补检索，两组都使用了首轮行窗口，目标函数覆盖均为 4/4。表中差异是这次小样本回放的观测结果，无法据此估计 AST 补检索的效果。
+
+### 扩展留出集与补检索对照
+
+在未参与项目检索调优的 Click、Pluggy 和 attrs 上新增 **4 个历史留出用例**。两个 Click 用例分别覆盖枚举选项的默认值展示和字符串开关的环境变量匹配，Pluggy 用例覆盖 hook wrapper 的异常传播，attrs 用例覆盖生成器形式的字段转换。四题都通过 Docker 基线验证。修复前的选定原有测试通过、独立断言失败，上游修复版的独立断言通过。扩展集使用独立的 `context-holdout` 分组，常规 CI 会验证这四题的基线并保存报告。[用例与固定提交](issue_agent/context_holdout.py) · [逐轮报告](evidence/context-holdout-replay.json)
+
+两种策略使用相同的 `deepseek-flash`、模型提示模板、上下文预算和最多 3 次尝试。每题每组跑 2 轮，每组 8 轮。自然回放由模型决定是否补检索。固定查询对照中，每题在两组使用同一条预先指定的查询，第一步通过正常工具路径执行补检索并占用一次尝试，剩余最多 2 次 DeepSeek 调用。两组首轮都用行窗口，补检索时分别保留行窗口或用 AST 展开完整函数。
+
+| 实验 | 策略 | 实际完成补检索 | 完整目标函数覆盖 | 独立验收通过 | 总 token | 每次成功修复分摊 token |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 自然回放 | 行窗口 | 3/8 | 4/10 | 2/8 | 189,409 | 94,704 |
+| 自然回放 | AST | 3/8 | 7/10 | 1/8 | 229,399 | 229,399 |
+| 固定查询 | 行窗口 | 8/8 | 6/10 | 0/8 | 140,285 | 无通过轮次 |
+| 固定查询 | AST | 8/8 | 10/10 | 4/8 | 175,749 | 43,937 |
+
+完整函数覆盖按每轮实际提供给模型的源码行范围统计。每次成功修复分摊 token 用该组全部轮次的输入与输出 token 总和除以通过轮数，包含失败尝试的消耗。
+
+固定查询下，AST 组完整看到了 Click 的 `Option.get_help_extra` 和 attrs 的 `_transform_attrs`，两题均通过 2/2。行窗口组在对应位置只拿到函数片段，四轮均未通过。自然回放中，两组的通过都来自 attrs，其中 AST 组有一轮的补检索请求被动作校验拒绝。Click 字符串开关和 Pluggy 即使在固定查询下拿到完整目标函数，两组仍为 0/2。这个小样本说明完整函数能帮助部分任务完成，实际收益还取决于模型是否正确发起检索及补丁是否满足目标行为。
+
+```powershell
+python -m issue_agent history --split context-holdout --verify-only
+python -m issue_agent history --split context-holdout --compare-context --k 2 --jobs 4 --model-preflight --report .state/context-holdout-natural.json
+python -m issue_agent history --split context-holdout --compare-context --fixed-followup --k 2 --jobs 4 --model-preflight --report .state/context-holdout-fixed.json
+```

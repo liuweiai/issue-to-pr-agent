@@ -78,10 +78,12 @@ def parser():
     history = commands.add_parser("history", help="compare fixed and adaptive repair on public historical bugs")
     history.add_argument("--case", action="append", default=[])
     history.add_argument("--jobs", type=int, default=2)
-    history.add_argument("--split", choices=("dev", "holdout", "all"), default="dev")
+    history.add_argument("--split", choices=("dev", "holdout", "context-holdout", "all"), default="dev")
     history.add_argument("--k", type=int, default=1, help="paired trials per case")
     history.add_argument("--compare-context", action="store_true", help="compare context strategies with adaptive planning in both arms")
     history.add_argument("--candidate-context", choices=("ast", "focused-ast"), default="focused-ast")
+    history.add_argument("--fixed-followup", action="store_true",
+                         help="use the same first-attempt search query in both context holdout strategies")
     history.add_argument("--min-resolved", type=int, default=1, help="minimum passing trials in the candidate arm")
     history.add_argument("--verify-only", action="store_true", help="check the upstream red/green controls")
     history.add_argument("--model-preflight", action="store_true", help="verify live model access before running repair trials")
@@ -149,7 +151,7 @@ def execute(args):
         report = replay_history(Path(".state/history"), args.case, args.jobs, args.verify_only,
                                 lambda name, status: print(f"{name}: {status}", file=sys.stderr, flush=True),
                                 split=args.split, k=args.k, compare_context=args.compare_context,
-                                candidate_context=args.candidate_context)
+                                candidate_context=args.candidate_context, fixed_followup=args.fixed_followup)
         if preflight is not None:
             report["model_preflight"] = preflight
         candidate = report["modes"].get(report["candidate_mode"], {})

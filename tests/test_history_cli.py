@@ -6,6 +6,33 @@ from issue_agent.__main__ import execute, parser
 from issue_agent.adapters import APIError
 
 
+def test_history_context_holdout_is_a_separate_split(monkeypatch, tmp_path):
+    def replay(*args, split, **kwargs):
+        assert split == "context-holdout"
+        return {"eligible": 1, "cases": [{}], "candidate_mode": "focused-ast", "modes": {}}
+
+    monkeypatch.setattr("issue_agent.history.replay_history", replay)
+    args = parser().parse_args([
+        "history", "--split", "context-holdout", "--verify-only",
+        "--report", str(tmp_path / "controls.json"),
+    ])
+    assert execute(args) == 0
+
+
+def test_history_fixed_followup_is_forwarded_to_replay(monkeypatch, tmp_path):
+    def replay(*args, fixed_followup, **kwargs):
+        assert fixed_followup is True
+        return {"eligible": 1, "cases": [{}], "candidate_mode": "focused-ast",
+                "modes": {"focused-ast": {"resolved": 1}}}
+
+    monkeypatch.setattr("issue_agent.history.replay_history", replay)
+    args = parser().parse_args([
+        "history", "--split", "context-holdout", "--compare-context", "--fixed-followup",
+        "--report", str(tmp_path / "fixed.json"),
+    ])
+    assert execute(args) == 0
+
+
 @pytest.mark.parametrize(("extra", "resolved", "expected"), [
     ([], 0, 1), (["--min-resolved", "2"], 1, 1), (["--min-resolved", "2"], 2, 0),
     (["--verify-only"], 0, 0),

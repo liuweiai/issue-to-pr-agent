@@ -1,0 +1,1576 @@
+{
+  "evaluated_on": "2026-12-11",
+  "model": "deepseek-flash",
+  "split": "context-holdout",
+  "sample": {
+    "new_repositories": [
+      "pallets/click",
+      "pytest-dev/pluggy",
+      "python-attrs/attrs"
+    ],
+    "cases": 4,
+    "repeats_per_strategy": 2
+  },
+  "budget": {
+    "total_attempts_per_trial": 3,
+    "natural_model_calls_at_most": 3,
+    "fixed_followup_model_calls_at_most": 2,
+    "focused_searches_at_most": 1,
+    "max_completion_tokens_per_call": 6000,
+    "file_context_bytes": 14000,
+    "total_context_bytes": 56000,
+    "temperature": 0,
+    "thinking": "disabled"
+  },
+  "runs": {
+    "natural": {
+      "search_protocol": "model-selected",
+      "jobs": 4,
+      "model_preflight": {
+        "status": "passed"
+      },
+      "gate": {
+        "controls_valid": true,
+        "min_resolved": 1,
+        "passed": true
+      },
+      "modes": {
+        "window": {
+          "resolved": 2,
+          "trials": 8,
+          "pass_power_k_cases": 1,
+          "function_coverage": {
+            "shown": 4,
+            "targets": 10
+          },
+          "input_tokens": 186387,
+          "output_tokens": 3022,
+          "tokens_per_resolved_trial": 94704,
+          "total_tokens": 189409,
+          "cases_resolved_at_least_once": 1,
+          "focused_retrievals": 3
+        },
+        "focused-ast": {
+          "resolved": 1,
+          "trials": 8,
+          "pass_power_k_cases": 0,
+          "function_coverage": {
+            "shown": 7,
+            "targets": 10
+          },
+          "input_tokens": 225492,
+          "output_tokens": 3907,
+          "tokens_per_resolved_trial": 229399,
+          "total_tokens": 229399,
+          "cases_resolved_at_least_once": 1,
+          "focused_retrievals": 3
+        }
+      },
+      "cases": [
+        {
+          "case": "click-enum-help-default",
+          "reference": "https://github.com/pallets/click/pull/3004",
+          "old_sha": "fd183b2ced1cb5857784fe7fb22f4982f671f098",
+          "fixed_sha": "f7cdff5cfc614f34025d1fc238642be029dca1f3",
+          "old_zip_sha256": "820094417f2a88e0a9b8db9538ae3ded23cd9009963386660ab4960f9b4e91de",
+          "fixed_zip_sha256": "f53a3be18aa99d85cf416a3f4a82b480e62e337624382db95aaa17305c6592c9",
+          "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+          "old_original_tests": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 189,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1319
+          },
+          "old_oracle": {
+            "status": "failed",
+            "pytest": {
+              "pytest_exit": 1,
+              "tests": 1,
+              "failures": 1,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1374
+          },
+          "fixed_oracle": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1466
+          },
+          "eligible": true,
+          "trials": [
+            {
+              "mode": "window",
+              "repeat": 1,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "PatchPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "patch"
+              ],
+              "model_calls": 1,
+              "input_tokens": 15751,
+              "output_tokens": 296,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": null
+            },
+            {
+              "mode": "focused-ast",
+              "repeat": 1,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "PatchPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "patch"
+              ],
+              "model_calls": 1,
+              "input_tokens": 15751,
+              "output_tokens": 348,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": null
+            },
+            {
+              "mode": "focused-ast",
+              "repeat": 2,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "PatchPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "patch"
+              ],
+              "model_calls": 1,
+              "input_tokens": 15751,
+              "output_tokens": 296,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": null
+            },
+            {
+              "mode": "window",
+              "repeat": 2,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "PatchPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "patch"
+              ],
+              "model_calls": 1,
+              "input_tokens": 15751,
+              "output_tokens": 154,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": null
+            }
+          ]
+        },
+        {
+          "case": "click-flag-envvar-mismatch",
+          "reference": "https://github.com/pallets/click/pull/2956",
+          "old_sha": "fd183b2ced1cb5857784fe7fb22f4982f671f098",
+          "fixed_sha": "f7cdff5cfc614f34025d1fc238642be029dca1f3",
+          "old_zip_sha256": "820094417f2a88e0a9b8db9538ae3ded23cd9009963386660ab4960f9b4e91de",
+          "fixed_zip_sha256": "f53a3be18aa99d85cf416a3f4a82b480e62e337624382db95aaa17305c6592c9",
+          "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+          "old_original_tests": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 189,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1319
+          },
+          "old_oracle": {
+            "status": "failed",
+            "pytest": {
+              "pytest_exit": 1,
+              "tests": 1,
+              "failures": 1,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1388
+          },
+          "fixed_oracle": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1487
+          },
+          "eligible": true,
+          "trials": [
+            {
+              "mode": "focused-ast",
+              "repeat": 1,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "ContextActionPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "search",
+                "patch",
+                "rejected"
+              ],
+              "model_calls": 3,
+              "input_tokens": 45053,
+              "output_tokens": 539,
+              "function_coverage": {
+                "shown": 2,
+                "targets": 2
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 2
+              },
+              "focused_context": {
+                "strategy": "ast",
+                "function_coverage": {
+                  "shown": 2,
+                  "targets": 2
+                }
+              }
+            },
+            {
+              "mode": "window",
+              "repeat": 1,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "ContextActionPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "rejected"
+              ],
+              "model_calls": 1,
+              "input_tokens": 14763,
+              "output_tokens": 89,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 2
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 2
+              },
+              "focused_context": null
+            },
+            {
+              "mode": "window",
+              "repeat": 2,
+              "passed": false,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "failed",
+                "pytest": {
+                  "pytest_exit": 1,
+                  "tests": 1,
+                  "failures": 1,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1025
+              },
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "model_calls": 2,
+              "input_tokens": 29126,
+              "output_tokens": 360,
+              "function_coverage": {
+                "shown": 2,
+                "targets": 2
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 2
+              },
+              "focused_context": {
+                "strategy": "window",
+                "function_coverage": {
+                  "shown": 2,
+                  "targets": 2
+                }
+              }
+            },
+            {
+              "mode": "focused-ast",
+              "repeat": 2,
+              "passed": false,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "failed",
+                "pytest": {
+                  "pytest_exit": 1,
+                  "tests": 1,
+                  "failures": 1,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1074
+              },
+              "actions": [
+                "search",
+                "patch",
+                "patch"
+              ],
+              "model_calls": 3,
+              "input_tokens": 44578,
+              "output_tokens": 684,
+              "function_coverage": {
+                "shown": 2,
+                "targets": 2
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 2
+              },
+              "focused_context": {
+                "strategy": "ast",
+                "function_coverage": {
+                  "shown": 2,
+                  "targets": 2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "case": "pluggy-wrapper-stop-iteration",
+          "reference": "https://github.com/pytest-dev/pluggy/pull/545",
+          "old_sha": "2b6dfd7cfe3e8ac36a473d465979c78bb3912d6f",
+          "fixed_sha": "9d19d4b8e07dc3d66a512124ccbb8dfdd9e4bfb1",
+          "old_zip_sha256": "cbba1fcf5eda119b79a3534ba1faffbd4f53d88d383865b61b79361aaeb0df19",
+          "fixed_zip_sha256": "d9ee6ac57b6c7a40aaaed4ae695c8d31e3c94f78fad0776eac40fec250944cec",
+          "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+          "old_original_tests": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 50,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1071
+          },
+          "old_oracle": {
+            "status": "failed",
+            "pytest": {
+              "pytest_exit": 1,
+              "tests": 1,
+              "failures": 1,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1191
+          },
+          "fixed_oracle": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1294
+          },
+          "eligible": true,
+          "trials": [
+            {
+              "mode": "window",
+              "repeat": 1,
+              "passed": false,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "failed",
+                "pytest": {
+                  "pytest_exit": 1,
+                  "tests": 1,
+                  "failures": 1,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1045
+              },
+              "actions": [
+                "patch",
+                "patch"
+              ],
+              "model_calls": 2,
+              "input_tokens": 32474,
+              "output_tokens": 667,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "focused_context": null
+            },
+            {
+              "mode": "focused-ast",
+              "repeat": 1,
+              "passed": false,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "failed",
+                "pytest": {
+                  "pytest_exit": 1,
+                  "tests": 1,
+                  "failures": 1,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1084
+              },
+              "actions": [
+                "patch",
+                "patch"
+              ],
+              "model_calls": 2,
+              "input_tokens": 32478,
+              "output_tokens": 1026,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "focused_context": null
+            },
+            {
+              "mode": "focused-ast",
+              "repeat": 2,
+              "passed": false,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "failed",
+                "pytest": {
+                  "pytest_exit": 1,
+                  "tests": 1,
+                  "failures": 1,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1061
+              },
+              "actions": [
+                "patch",
+                "patch"
+              ],
+              "model_calls": 2,
+              "input_tokens": 32478,
+              "output_tokens": 621,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "focused_context": null
+            },
+            {
+              "mode": "window",
+              "repeat": 2,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "PatchPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "patch",
+                "patch"
+              ],
+              "model_calls": 2,
+              "input_tokens": 32568,
+              "output_tokens": 949,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "focused_context": null
+            }
+          ]
+        },
+        {
+          "case": "attrs-generator-field-transformer",
+          "reference": "https://github.com/python-attrs/attrs/pull/1417",
+          "old_sha": "19943b775d40c018e844f2cb1728442f58112a3b",
+          "fixed_sha": "3dca08ce5bbe673d7df25f44f3dda92505d1043d",
+          "old_zip_sha256": "057a5476f71f13a62209b9e1aa48e412ca8d51d499d3a5143895c4331cc3a73c",
+          "fixed_zip_sha256": "3d3ea6fdcc773e35f2d165c1816dea2e50762ae9fd040ca44e60963130085ed6",
+          "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+          "old_original_tests": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 66,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1094
+          },
+          "old_oracle": {
+            "status": "failed",
+            "pytest": {
+              "pytest_exit": 1,
+              "tests": 1,
+              "failures": 1,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1345
+          },
+          "fixed_oracle": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1358
+          },
+          "eligible": true,
+          "trials": [
+            {
+              "mode": "focused-ast",
+              "repeat": 1,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "ContextActionPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "rejected"
+              ],
+              "model_calls": 1,
+              "input_tokens": 12208,
+              "output_tokens": 111,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": null
+            },
+            {
+              "mode": "window",
+              "repeat": 1,
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 992
+              },
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "model_calls": 2,
+              "input_tokens": 22977,
+              "output_tokens": 261,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "window",
+                "function_coverage": {
+                  "shown": 0,
+                  "targets": 1
+                }
+              }
+            },
+            {
+              "mode": "window",
+              "repeat": 2,
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1068
+              },
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "model_calls": 2,
+              "input_tokens": 22977,
+              "output_tokens": 246,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "window",
+                "function_coverage": {
+                  "shown": 0,
+                  "targets": 1
+                }
+              }
+            },
+            {
+              "mode": "focused-ast",
+              "repeat": 2,
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1066
+              },
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "model_calls": 2,
+              "input_tokens": 27195,
+              "output_tokens": 282,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "ast",
+                "function_coverage": {
+                  "shown": 1,
+                  "targets": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "fixed": {
+      "search_protocol": "fixed-first",
+      "jobs": 4,
+      "model_preflight": {
+        "status": "passed"
+      },
+      "gate": {
+        "controls_valid": true,
+        "min_resolved": 1,
+        "passed": true
+      },
+      "modes": {
+        "window": {
+          "resolved": 0,
+          "trials": 8,
+          "pass_power_k_cases": 0,
+          "function_coverage": {
+            "shown": 6,
+            "targets": 10
+          },
+          "input_tokens": 136901,
+          "output_tokens": 3384,
+          "tokens_per_resolved_trial": null,
+          "total_tokens": 140285,
+          "cases_resolved_at_least_once": 0,
+          "focused_retrievals": 8
+        },
+        "focused-ast": {
+          "resolved": 4,
+          "trials": 8,
+          "pass_power_k_cases": 2,
+          "function_coverage": {
+            "shown": 10,
+            "targets": 10
+          },
+          "input_tokens": 172689,
+          "output_tokens": 3060,
+          "tokens_per_resolved_trial": 43937,
+          "total_tokens": 175749,
+          "cases_resolved_at_least_once": 2,
+          "focused_retrievals": 8
+        }
+      },
+      "cases": [
+        {
+          "case": "click-enum-help-default",
+          "reference": "https://github.com/pallets/click/pull/3004",
+          "old_sha": "fd183b2ced1cb5857784fe7fb22f4982f671f098",
+          "fixed_sha": "f7cdff5cfc614f34025d1fc238642be029dca1f3",
+          "old_zip_sha256": "820094417f2a88e0a9b8db9538ae3ded23cd9009963386660ab4960f9b4e91de",
+          "fixed_zip_sha256": "f53a3be18aa99d85cf416a3f4a82b480e62e337624382db95aaa17305c6592c9",
+          "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+          "old_original_tests": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 189,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1414
+          },
+          "old_oracle": {
+            "status": "failed",
+            "pytest": {
+              "pytest_exit": 1,
+              "tests": 1,
+              "failures": 1,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1389
+          },
+          "fixed_oracle": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1403
+          },
+          "eligible": true,
+          "followup_query": "get_help_extra enum default help",
+          "trials": [
+            {
+              "mode": "window",
+              "repeat": 1,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "ContextActionPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "search",
+                "rejected"
+              ],
+              "model_calls": 1,
+              "input_tokens": 14489,
+              "output_tokens": 175,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "window",
+                "function_coverage": {
+                  "shown": 0,
+                  "targets": 1
+                }
+              }
+            },
+            {
+              "mode": "focused-ast",
+              "repeat": 1,
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1292
+              },
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "model_calls": 1,
+              "input_tokens": 16034,
+              "output_tokens": 154,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "ast",
+                "function_coverage": {
+                  "shown": 1,
+                  "targets": 1
+                }
+              }
+            },
+            {
+              "mode": "focused-ast",
+              "repeat": 2,
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1159
+              },
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "model_calls": 1,
+              "input_tokens": 16034,
+              "output_tokens": 158,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "ast",
+                "function_coverage": {
+                  "shown": 1,
+                  "targets": 1
+                }
+              }
+            },
+            {
+              "mode": "window",
+              "repeat": 2,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "PatchPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "model_calls": 1,
+              "input_tokens": 14489,
+              "output_tokens": 395,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "window",
+                "function_coverage": {
+                  "shown": 0,
+                  "targets": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "case": "click-flag-envvar-mismatch",
+          "reference": "https://github.com/pallets/click/pull/2956",
+          "old_sha": "fd183b2ced1cb5857784fe7fb22f4982f671f098",
+          "fixed_sha": "f7cdff5cfc614f34025d1fc238642be029dca1f3",
+          "old_zip_sha256": "820094417f2a88e0a9b8db9538ae3ded23cd9009963386660ab4960f9b4e91de",
+          "fixed_zip_sha256": "f53a3be18aa99d85cf416a3f4a82b480e62e337624382db95aaa17305c6592c9",
+          "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+          "old_original_tests": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 189,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1414
+          },
+          "old_oracle": {
+            "status": "failed",
+            "pytest": {
+              "pytest_exit": 1,
+              "tests": 1,
+              "failures": 1,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1405
+          },
+          "fixed_oracle": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1363
+          },
+          "eligible": true,
+          "followup_query": "resolve_envvar_value value_from_envvar flag_value",
+          "trials": [
+            {
+              "mode": "focused-ast",
+              "repeat": 1,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "PatchPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "search",
+                "patch",
+                "patch"
+              ],
+              "model_calls": 2,
+              "input_tokens": 31887,
+              "output_tokens": 495,
+              "function_coverage": {
+                "shown": 2,
+                "targets": 2
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 2
+              },
+              "focused_context": {
+                "strategy": "ast",
+                "function_coverage": {
+                  "shown": 2,
+                  "targets": 2
+                }
+              }
+            },
+            {
+              "mode": "window",
+              "repeat": 1,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "ContextActionPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "search",
+                "patch",
+                "rejected"
+              ],
+              "model_calls": 2,
+              "input_tokens": 28885,
+              "output_tokens": 442,
+              "function_coverage": {
+                "shown": 2,
+                "targets": 2
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 2
+              },
+              "focused_context": {
+                "strategy": "window",
+                "function_coverage": {
+                  "shown": 2,
+                  "targets": 2
+                }
+              }
+            },
+            {
+              "mode": "window",
+              "repeat": 2,
+              "passed": false,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "failed",
+                "pytest": {
+                  "pytest_exit": 1,
+                  "tests": 1,
+                  "failures": 1,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1008
+              },
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "model_calls": 1,
+              "input_tokens": 12604,
+              "output_tokens": 355,
+              "function_coverage": {
+                "shown": 2,
+                "targets": 2
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 2
+              },
+              "focused_context": {
+                "strategy": "window",
+                "function_coverage": {
+                  "shown": 2,
+                  "targets": 2
+                }
+              }
+            },
+            {
+              "mode": "focused-ast",
+              "repeat": 2,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "ReflectionLimit",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "search",
+                "patch",
+                "patch"
+              ],
+              "model_calls": 2,
+              "input_tokens": 31886,
+              "output_tokens": 498,
+              "function_coverage": {
+                "shown": 2,
+                "targets": 2
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 2
+              },
+              "focused_context": {
+                "strategy": "ast",
+                "function_coverage": {
+                  "shown": 2,
+                  "targets": 2
+                }
+              }
+            }
+          ]
+        },
+        {
+          "case": "pluggy-wrapper-stop-iteration",
+          "reference": "https://github.com/pytest-dev/pluggy/pull/545",
+          "old_sha": "2b6dfd7cfe3e8ac36a473d465979c78bb3912d6f",
+          "fixed_sha": "9d19d4b8e07dc3d66a512124ccbb8dfdd9e4bfb1",
+          "old_zip_sha256": "cbba1fcf5eda119b79a3534ba1faffbd4f53d88d383865b61b79361aaeb0df19",
+          "fixed_zip_sha256": "d9ee6ac57b6c7a40aaaed4ae695c8d31e3c94f78fad0776eac40fec250944cec",
+          "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+          "old_original_tests": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 50,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1221
+          },
+          "old_oracle": {
+            "status": "failed",
+            "pytest": {
+              "pytest_exit": 1,
+              "tests": 1,
+              "failures": 1,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1301
+          },
+          "fixed_oracle": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1307
+          },
+          "eligible": true,
+          "followup_query": "_multicall generator wrapper teardown StopIteration",
+          "trials": [
+            {
+              "mode": "window",
+              "repeat": 1,
+              "passed": false,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "failed",
+                "pytest": {
+                  "pytest_exit": 1,
+                  "tests": 1,
+                  "failures": 1,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1281
+              },
+              "actions": [
+                "search",
+                "patch",
+                "patch"
+              ],
+              "model_calls": 2,
+              "input_tokens": 31157,
+              "output_tokens": 1116,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "window",
+                "function_coverage": {
+                  "shown": 1,
+                  "targets": 1
+                }
+              }
+            },
+            {
+              "mode": "focused-ast",
+              "repeat": 1,
+              "passed": false,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "failed",
+                "pytest": {
+                  "pytest_exit": 1,
+                  "tests": 1,
+                  "failures": 1,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1102
+              },
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "model_calls": 1,
+              "input_tokens": 15264,
+              "output_tokens": 435,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "ast",
+                "function_coverage": {
+                  "shown": 1,
+                  "targets": 1
+                }
+              }
+            },
+            {
+              "mode": "focused-ast",
+              "repeat": 2,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "PatchPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "search",
+                "patch",
+                "patch"
+              ],
+              "model_calls": 2,
+              "input_tokens": 31980,
+              "output_tokens": 1034,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "ast",
+                "function_coverage": {
+                  "shown": 1,
+                  "targets": 1
+                }
+              }
+            },
+            {
+              "mode": "window",
+              "repeat": 2,
+              "passed": false,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "failed",
+                "pytest": {
+                  "pytest_exit": 1,
+                  "tests": 1,
+                  "failures": 1,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1085
+              },
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "model_calls": 1,
+              "input_tokens": 14471,
+              "output_tokens": 693,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "window",
+                "function_coverage": {
+                  "shown": 1,
+                  "targets": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "case": "attrs-generator-field-transformer",
+          "reference": "https://github.com/python-attrs/attrs/pull/1417",
+          "old_sha": "19943b775d40c018e844f2cb1728442f58112a3b",
+          "fixed_sha": "3dca08ce5bbe673d7df25f44f3dda92505d1043d",
+          "old_zip_sha256": "057a5476f71f13a62209b9e1aa48e412ca8d51d499d3a5143895c4331cc3a73c",
+          "fixed_zip_sha256": "3d3ea6fdcc773e35f2d165c1816dea2e50762ae9fd040ca44e60963130085ed6",
+          "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+          "old_original_tests": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 66,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1180
+          },
+          "old_oracle": {
+            "status": "failed",
+            "pytest": {
+              "pytest_exit": 1,
+              "tests": 1,
+              "failures": 1,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1254
+          },
+          "fixed_oracle": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 1301
+          },
+          "eligible": true,
+          "followup_query": "_transform_attrs field_transformer",
+          "trials": [
+            {
+              "mode": "focused-ast",
+              "repeat": 1,
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1185
+              },
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "model_calls": 1,
+              "input_tokens": 14802,
+              "output_tokens": 140,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "ast",
+                "function_coverage": {
+                  "shown": 1,
+                  "targets": 1
+                }
+              }
+            },
+            {
+              "mode": "window",
+              "repeat": 1,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "ContextActionPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "search",
+                "rejected"
+              ],
+              "model_calls": 1,
+              "input_tokens": 10403,
+              "output_tokens": 104,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "window",
+                "function_coverage": {
+                  "shown": 0,
+                  "targets": 1
+                }
+              }
+            },
+            {
+              "mode": "window",
+              "repeat": 2,
+              "passed": false,
+              "status": "needs_human",
+              "stop": "ContextActionPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "actions": [
+                "search",
+                "rejected"
+              ],
+              "model_calls": 1,
+              "input_tokens": 10403,
+              "output_tokens": 104,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "window",
+                "function_coverage": {
+                  "shown": 0,
+                  "targets": 1
+                }
+              }
+            },
+            {
+              "mode": "focused-ast",
+              "repeat": 2,
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1125
+              },
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "model_calls": 1,
+              "input_tokens": 14802,
+              "output_tokens": 146,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "initial_context_function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "focused_context": {
+                "strategy": "ast",
+                "function_coverage": {
+                  "shown": 1,
+                  "targets": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
