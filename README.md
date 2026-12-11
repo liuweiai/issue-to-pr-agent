@@ -277,4 +277,4 @@ LangGraph 恢复中断时会从中断节点的开头重放。审批决定先写�
 .\.venv\Scripts\python.exe -m issue_agent history --split holdout --compare-context --k 2 --min-resolved 1
 ```
 
-GitHub Actions 对每个 PR 执行强制 Docker 回归和历史用例基线验证，并运行固定检索集。检索退化门逐题比较已命中的目标文件和函数，报告会列出丢失的目标。回归包括补检索预算、澄清、越权、错误候选和审批指纹。可手动触发真实模型留出评测，使用仓库配置的 `DEEPSEEK_API_KEY`。真实模型验收低于 `--min-resolved` 会退出失败并保留报告。`--verify-only` 检查历史用例的红绿基线，可在没有模型凭据时运行。
+GitHub Actions 对每个 PR 执行强制 Docker 回归和历史用例基线验证，并运行固定检索集。检索退化门用固定提交和所选源码、测试文件的内容摘要核对评测输入，逐题比较已命中的目标文件和函数。原始 ZIP 哈希保留在报告中，便于追溯下载来源。回归包括补检索预算、澄清、越权、错误候选和审批指纹。可手动触发真实模型留出评测，使用仓库配置的 `DEEPSEEK_API_KEY`。真实模型验收低于 `--min-resolved` 会退出失败并保留报告。`--verify-only` 检查历史用例的红绿基线，可在没有模型凭据时运行。

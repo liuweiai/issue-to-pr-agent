@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "split": "all",
   "top_k": 3,
   "repeats": 3,
@@ -9,7 +9,8 @@
     "function_anchor": "At least one returned line is inside the labeled AST function definition.",
     "query_ms": "Wall time per direct retrieval call, including vector index construction on cache misses. Includes query embedding; excludes archive loading, MCP transport, repair LLM calls and tests.",
     "p95": "Nearest-rank 95th percentile across repeated query timings.",
-    "response_bytes": "Canonical JSON size of results, source and tests lists, excluding metadata."
+    "response_bytes": "Canonical JSON size of results, source and tests lists, excluding metadata.",
+    "snapshot_sha256": "Canonical hash of selected source and test paths, modes and file contents."
   },
   "evaluated": 10,
   "missing_snapshots": 0,
@@ -34,6 +35,7 @@
       },
       "status": "evaluated",
       "archive_sha256": "b1851497809a323ffede2e33bca1b64b2826b47c78e2b3bca6d0abfce28b0b6f",
+      "snapshot_sha256": "3189712d5e282e1fcae2c8d71118c210c3a86053cd4d2cfad589509eb85cc4ef",
       "modes": {
         "keyword": {
           "ranked_files": [
@@ -130,6 +132,7 @@
       },
       "status": "evaluated",
       "archive_sha256": "b1851497809a323ffede2e33bca1b64b2826b47c78e2b3bca6d0abfce28b0b6f",
+      "snapshot_sha256": "3189712d5e282e1fcae2c8d71118c210c3a86053cd4d2cfad589509eb85cc4ef",
       "modes": {
         "keyword": {
           "ranked_files": [
@@ -241,6 +244,7 @@
       },
       "status": "evaluated",
       "archive_sha256": "b1851497809a323ffede2e33bca1b64b2826b47c78e2b3bca6d0abfce28b0b6f",
+      "snapshot_sha256": "3189712d5e282e1fcae2c8d71118c210c3a86053cd4d2cfad589509eb85cc4ef",
       "modes": {
         "keyword": {
           "ranked_files": [
@@ -343,6 +347,7 @@
       },
       "status": "evaluated",
       "archive_sha256": "b1851497809a323ffede2e33bca1b64b2826b47c78e2b3bca6d0abfce28b0b6f",
+      "snapshot_sha256": "3189712d5e282e1fcae2c8d71118c210c3a86053cd4d2cfad589509eb85cc4ef",
       "modes": {
         "keyword": {
           "ranked_files": [
@@ -446,6 +451,7 @@
       },
       "status": "evaluated",
       "archive_sha256": "7f083e211b80d51401ce683ce07c4b140411c922a3aeb8e3956da20943237343",
+      "snapshot_sha256": "bcdf845271419c2f514c7cbdd9ff4a966dbe12154a96868a4e496086933c4e95",
       "modes": {
         "keyword": {
           "ranked_files": [
@@ -538,6 +544,7 @@
       },
       "status": "evaluated",
       "archive_sha256": "7f083e211b80d51401ce683ce07c4b140411c922a3aeb8e3956da20943237343",
+      "snapshot_sha256": "bcdf845271419c2f514c7cbdd9ff4a966dbe12154a96868a4e496086933c4e95",
       "modes": {
         "keyword": {
           "ranked_files": [
@@ -644,6 +651,7 @@
       },
       "status": "evaluated",
       "archive_sha256": "7f083e211b80d51401ce683ce07c4b140411c922a3aeb8e3956da20943237343",
+      "snapshot_sha256": "bcdf845271419c2f514c7cbdd9ff4a966dbe12154a96868a4e496086933c4e95",
       "modes": {
         "keyword": {
           "ranked_files": [
@@ -745,6 +753,7 @@
       },
       "status": "evaluated",
       "archive_sha256": "7f083e211b80d51401ce683ce07c4b140411c922a3aeb8e3956da20943237343",
+      "snapshot_sha256": "bcdf845271419c2f514c7cbdd9ff4a966dbe12154a96868a4e496086933c4e95",
       "modes": {
         "keyword": {
           "ranked_files": [
@@ -851,6 +860,7 @@
       },
       "status": "evaluated",
       "archive_sha256": "32ba35f53465c0d161674022c9a30bd592baec55b8be0e8151a7681f5fce576a",
+      "snapshot_sha256": "60f3a784e1d1c15b082fc9b772d762f9baea229d8b8dd7eb443d06a67365b300",
       "modes": {
         "keyword": {
           "ranked_files": [
@@ -957,6 +967,7 @@
       },
       "status": "evaluated",
       "archive_sha256": "32ba35f53465c0d161674022c9a30bd592baec55b8be0e8151a7681f5fce576a",
+      "snapshot_sha256": "60f3a784e1d1c15b082fc9b772d762f9baea229d8b8dd7eb443d06a67365b300",
       "modes": {
         "keyword": {
           "ranked_files": [

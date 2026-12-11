@@ -24,16 +24,17 @@ def history(tmp_path, monkeypatch):
     return tmp_path
 
 
-def write_archive(root, *, revision=UPSTREAM.before):
+def write_archive(root, *, revision=UPSTREAM.before, prefix="example", compression=zipfile.ZIP_STORED,
+                  test_source="def test_groups(): pass"):
     directory = root / "archives"
     directory.mkdir()
     path = directory / f"{UPSTREAM.before}.zip"
-    with zipfile.ZipFile(path, "w") as archive:
+    with zipfile.ZipFile(path, "w", compression=compression) as archive:
         archive.comment = revision.encode()
-        archive.writestr("example/" + PATH, SOURCE)
-        archive.writestr("example/tests/test_groups.py", "def test_groups(): pass")
-        archive.writestr("example/tests/test_unselected.py", "ignored")
-        archive.writestr("example/docs/target.py", "ignored")
+        archive.writestr(f"{prefix}/{PATH}", SOURCE)
+        archive.writestr(f"{prefix}/tests/test_groups.py", test_source)
+        archive.writestr(f"{prefix}/tests/test_unselected.py", "ignored")
+        archive.writestr(f"{prefix}/docs/target.py", "ignored")
     return path
 
 
@@ -136,8 +137,35 @@ def test_baseline_gate_ignores_latency_and_repeat_count(baseline):
     assert result["failed_cases"] == []
 
 
+def test_baseline_gate_accepts_equivalent_revision_archives(history):
+    tag_root = history / "tag"
+    sha_root = history / "sha"
+    tag_root.mkdir()
+    sha_root.mkdir()
+    write_archive(tag_root, prefix="example-1.0")
+    write_archive(sha_root, prefix=f"example-{UPSTREAM.before}", compression=zipfile.ZIP_DEFLATED)
+
+    baseline = retrieval_eval.evaluate(tag_root, Hybrid(), split="holdout", repeats=1)
+    current = retrieval_eval.evaluate(sha_root, Hybrid(), split="holdout", repeats=1)
+    assert current["cases"][0]["archive_sha256"] != baseline["cases"][0]["archive_sha256"]
+    assert retrieval_eval.compare_baseline(current, baseline)["status"] == "passed"
+
+
+def test_baseline_gate_rejects_modified_snapshot_under_same_revision(history):
+    write_archive(history)
+    changed = history / "changed"
+    changed.mkdir()
+    write_archive(changed, test_source="def test_groups(): assert False")
+
+    baseline = retrieval_eval.evaluate(history, Hybrid(), split="holdout", repeats=1)
+    current = retrieval_eval.evaluate(changed, Hybrid(), split="holdout", repeats=1)
+    result = retrieval_eval.compare_baseline(current, baseline)
+    assert result["status"] == "incomparable"
+    assert result["incompatible"] == [{"case": CASE.name, "fields": ["snapshot_sha256"]}]
+
+
 @pytest.mark.parametrize(("field", "value"), [
-    ("query", "a different evaluation input"), ("base_sha", "b" * 40), ("archive_sha256", "c" * 64),
+    ("query", "a different evaluation input"), ("base_sha", "b" * 40), ("snapshot_sha256", "c" * 64),
     ("targets", {"files": [], "functions": []}),
 ])
 def test_baseline_gate_rejects_changed_case_inputs(baseline, field, value):
@@ -162,7 +190,7 @@ def test_baseline_gate_requires_the_same_case_ids(baseline):
 
 def test_baseline_gate_rejects_incompatible_schema_cutoff_and_model(baseline):
     candidate = deepcopy(baseline)
-    candidate.update(schema_version=2, top_k=5)
+    candidate.update(schema_version=baseline["schema_version"] + 1, top_k=5)
     result = retrieval_eval.compare_baseline(candidate, baseline)
     assert result["status"] == "incomparable"
     assert set(result["incompatible"][0]["fields"]) == {"schema_version", "top_k"}

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from . import mcp_server
 from .context import function_ranges
-from .core import AgentError, Blob, MAX_REPO_BYTES, Profile, canonical, safe_path
+from .core import AgentError, Blob, MAX_REPO_BYTES, Profile, canonical, digest, safe_path
 from .history_cases import CASES, HOLDOUT
 
 
@@ -44,6 +44,13 @@ def cached_snapshot(root, upstream):
                 files[name] = Blob("100644", archive.read(entry))
     source, tests = mcp_server.search_scope(files, profile)
     return source, tests, hashlib.sha256(raw).hexdigest()
+
+
+def snapshot_sha256(source, tests):
+    return digest({
+        section: {path: (blob.mode, hashlib.sha256(blob.raw).hexdigest()) for path, blob in files.items()}
+        for section, files in (("source", source), ("tests", tests))
+    })
 
 
 def score(case, files, matches, limit):
@@ -157,24 +164,28 @@ def evaluate(root, vector, *, split="all", case_names=(), limit=3, repeats=3):
         }
         if upstream not in snapshots:
             try:
-                snapshots[upstream] = cached_snapshot(root, upstream)
+                snapshot = cached_snapshot(root, upstream)
             except FileNotFoundError:
                 snapshots[upstream] = None
-        snapshot = snapshots[upstream]
-        if snapshot is None:
+            else:
+                snapshots[upstream] = (snapshot, snapshot_sha256(snapshot[0], snapshot[1]))
+        cached = snapshots[upstream]
+        if cached is None:
             row.update(status="missing_snapshot", reason=f"no cached archive for {upstream.before}")
         else:
+            snapshot, content_sha = cached
             modes = compare_case(case, query, root, vector, snapshot, limit, repeats)
-            row.update(status="evaluated", archive_sha256=snapshot[2], modes=modes)
+            row.update(status="evaluated", archive_sha256=snapshot[2], snapshot_sha256=content_sha, modes=modes)
         rows.append(row)
     finished = [row for row in rows if row["status"] == "evaluated"]
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "split": split, "top_k": limit, "repeats": repeats,
         "method": {
             "query": "Historical Issue title and body, with source targets and oracle excluded.",
             "recall": "Micro-average across independently labeled targets in the top-k source results.",
             "function_anchor": "At least one returned line is inside the labeled AST function definition.",
+            "snapshot_sha256": "Canonical hash of selected source and test paths, modes and file contents.",
             "query_ms": "Wall time per direct retrieval call, including vector index construction on cache misses. "
                         "Includes query embedding; excludes archive loading, MCP transport, repair LLM calls and tests.",
             "p95": "Nearest-rank 95th percentile across repeated query timings.",
@@ -228,7 +239,7 @@ def compare_baseline(report, baseline):
     else:
         for name, row in current.items():
             old = previous[name]
-            fields = ("corpus", "repository", "reference", "query", "targets", "base_sha", "archive_sha256")
+            fields = ("corpus", "repository", "reference", "query", "targets", "base_sha", "snapshot_sha256")
             changed = [key for key in fields if row.get(key) != old.get(key)]
             if row.get("status") != "evaluated" or old.get("status") != "evaluated":
                 changed.append("status")
