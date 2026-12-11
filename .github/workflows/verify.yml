@@ -7,9 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       live_eval:
-        description: Run paired DeepSeek evaluation on the held-out repository
+        description: Run the selected DeepSeek holdout evaluation
         type: boolean
         default: false
+      live_suite:
+        description: Holdout suite to run when live_eval is enabled
+        type: choice
+        options:
+          - holdout
+          - context-holdout
+        default: holdout
 
 permissions:
   contents: read
@@ -50,13 +57,43 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
-      - run: docker build --tag issue-agent-sandbox:0.1 sandbox
-      - run: python -m issue_agent history --split holdout --compare-context --k 2 --min-resolved 1 --model-preflight --report .state/model-eval.json
+      - id: sandbox
+        run: docker build --tag issue-agent-sandbox:0.1 sandbox
+      - name: Evaluate the packaging holdout
+        if: inputs.live_suite == 'holdout'
+        run: python -m issue_agent history --split holdout --compare-context --k 2 --min-resolved 1 --model-preflight --report .state/model-eval.json
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && inputs.live_suite == 'holdout'
         with:
           name: heldout-model-evaluation
           path: .state/model-eval.json
+          include-hidden-files: true
+      - name: Evaluate model-selected search
+        if: inputs.live_suite == 'context-holdout'
+        run: python -m issue_agent history --split context-holdout --compare-context --k 2 --jobs 4 --min-resolved 0 --model-preflight --report .state/context-holdout-natural.json
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      - name: Evaluate fixed-query search
+        if: ${{ !cancelled() && steps.sandbox.outcome == 'success' && inputs.live_suite == 'context-holdout' }}
+        run: python -m issue_agent history --split context-holdout --compare-context --fixed-followup --k 2 --jobs 4 --min-resolved 0 --model-preflight --report .state/context-holdout-fixed.json
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      - name: Compare with the published local replay
+        if: inputs.live_suite == 'context-holdout'
+        run: |
+          python -m issue_agent.context_comparison \
+            --baseline evidence/context-holdout-replay.json \
+            --natural .state/context-holdout-natural.json \
+            --fixed .state/context-holdout-fixed.json > .state/context-holdout-comparison.md
+          cat .state/context-holdout-comparison.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.live_suite == 'context-holdout'
+        with:
+          name: expanded-model-evaluation
+          path: |
+            .state/context-holdout-natural.json
+            .state/context-holdout-fixed.json
+            .state/context-holdout-comparison.md
           include-hidden-files: true
