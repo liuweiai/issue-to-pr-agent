@@ -1,0 +1,2645 @@
+{
+  "schema_version": 1,
+  "run_id": "e50bc06bb67743de81e977217b843998",
+  "split": "broad_holdout",
+  "verify_only": false,
+  "settings": {
+    "repair_provider": "deepseek",
+    "repair_model": "deepseek-flash",
+    "hybrid_embedding": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+    "prompt_template_sha256": "510ae8c6c0db22a9ee5a116a88bc6fa83fdeebe19dec19eb4818abf61081c8ba",
+    "adaptive": true,
+    "context_strategy": "focused-ast",
+    "context_bytes": 56000,
+    "max_patch_attempts": 3,
+    "control_policy": {
+      "max_iterations": 24,
+      "failure_limit": 3,
+      "reflection_limit": 2,
+      "deduplicate": true
+    },
+    "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+    "seed": 1,
+    "repeats": 2,
+    "parallel_pairs": 3,
+    "fetch_archives": false,
+    "embedding_weights_sha256": "bbd7b466f6d58e646fdc2bd5fd67b2f5e93c0b687011bd4548c420f7bd46f0c5",
+    "embedding_source_revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+    "embedding_source": "Qdrant/all-MiniLM-L6-v2-onnx"
+  },
+  "method": {
+    "pair": "Both arms use the same issue, pinned source and Docker image, with independent local Store tasks.",
+    "success": "The original tests passed and the undisclosed independent oracle passed on the candidate.",
+    "first_source_recall": "Micro recall over target files and AST function line anchors in the first top 3 hits.",
+    "any_context_full_function_recall": "Target definition is entirely inside one recorded locate context range.",
+    "total_tokens_per_success": "All input plus output tokens in valid trials, including failed trials, divided by successful trials. Unknown usage or zero successes yields null.",
+    "isolated_trials": "Retrieval fallback, missing retrieval proof, approval, publication, incomplete workflow, sandbox infrastructure failure, model service failure or mixed model IDs invalidate a pair. MiniLM indexes are warmed before trials. Token counts include completed HTTP responses with invalid proposals.",
+    "state_file": "Path relative to the local history root. SQLite traces are local audit records."
+  },
+  "eligible": 6,
+  "cases": [
+    {
+      "case": "semver-build-only-patch",
+      "corpus": "broad_holdout",
+      "repository": "python-semver/python-semver",
+      "reference": "https://github.com/python-semver/python-semver/pull/469",
+      "old_sha": "6adf8765f6e21910f1f0c13151ce84f32f8d431d",
+      "fixed_sha": "642d1bc8949d38cca7922df478d0f2c06513f99d",
+      "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+      "eligible": true,
+      "issue": {
+        "title": "A patch release keeps its version number when only build metadata is set",
+        "body": "When requesting the next patch version of 2.4.7+nightly, the result should be 2.4.8. An actual prerelease such as 2.4.7-rc.2+nightly should still finalize to 2.4.7.",
+        "number": null
+      },
+      "target_files": [
+        "src/semver/version.py"
+      ],
+      "target_functions": [
+        {
+          "path": "src/semver/version.py",
+          "function": "Version.next_version"
+        }
+      ],
+      "oracle_sha256": "3489219f31734a8d6d7689230327bbcb225080ab6b3688054bc273866cbc3233",
+      "pairs": [
+        {
+          "case": "semver-build-only-patch",
+          "repeat": 1,
+          "order": [
+            "lexical",
+            "hybrid"
+          ],
+          "valid": true,
+          "violations": [],
+          "trials": {
+            "lexical": {
+              "case": "semver-build-only-patch",
+              "mode": "lexical",
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1121
+              },
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "model_calls": 2,
+              "focused_search": true,
+              "clarification": false,
+              "input_tokens": 30122,
+              "output_tokens": 444,
+              "review_ms": 9352,
+              "timing": {
+                "queue_ms": 32,
+                "model_ms": 6256,
+                "retrieval_ms": 1351,
+                "tool_ms": 8935,
+                "validation_ms": 1122,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 0
+              },
+              "trace_id": "6a92db0e85804d208ef55caddf30828c",
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "src/semver/version.py",
+                  "src/semver/_deprecated.py",
+                  "src/semver/cli.py"
+                ],
+                "matched_files": [
+                  "src/semver/version.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "src/semver/version.py",
+                    "function": "Version.next_version"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "lexical"
+                },
+                {
+                  "strategy": "lexical"
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 2,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/python-semver/python-semver/6adf8765f6e21910f1f0c13151ce84f32f8d431d/semver-build-only-patch-lexical-1.sqlite3"
+            },
+            "hybrid": {
+              "case": "semver-build-only-patch",
+              "mode": "hybrid",
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1068
+              },
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "model_calls": 2,
+              "focused_search": true,
+              "clarification": false,
+              "input_tokens": 28293,
+              "output_tokens": 423,
+              "review_ms": 12375,
+              "timing": {
+                "queue_ms": 25,
+                "model_ms": 7118,
+                "retrieval_ms": 2936,
+                "tool_ms": 11670,
+                "validation_ms": 1406,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 0
+              },
+              "trace_id": "d3c9b044c4bf43fc8ff762c1e23efeac",
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "src/semver/version.py",
+                  "src/semver/_deprecated.py",
+                  "src/semver/__init__.py"
+                ],
+                "matched_files": [
+                  "src/semver/version.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "src/semver/version.py",
+                    "function": "Version.next_version"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                },
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 2,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/python-semver/python-semver/6adf8765f6e21910f1f0c13151ce84f32f8d431d/semver-build-only-patch-hybrid-1.sqlite3"
+            }
+          }
+        },
+        {
+          "case": "semver-build-only-patch",
+          "repeat": 2,
+          "order": [
+            "hybrid",
+            "lexical"
+          ],
+          "valid": false,
+          "violations": [],
+          "trials": {
+            "hybrid": {
+              "case": "semver-build-only-patch",
+              "mode": "hybrid",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "UpstreamRejected",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": null,
+              "output_tokens": null,
+              "review_ms": 4973,
+              "timing": {
+                "queue_ms": 28,
+                "model_ms": 1267,
+                "retrieval_ms": 2989,
+                "tool_ms": 4446,
+                "validation_ms": 0,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 1
+              },
+              "trace_id": "b2a7d43f3a0046fca1ebbded418fd4d8",
+              "actions": [],
+              "first_source": {
+                "ranked_files": [
+                  "src/semver/version.py",
+                  "src/semver/_deprecated.py",
+                  "src/semver/__init__.py"
+                ],
+                "matched_files": [
+                  "src/semver/version.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "src/semver/version.py",
+                    "function": "Version.next_version"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                }
+              ],
+              "violations": [
+                "repair_model_transport_failed"
+              ],
+              "model_response_ids": [],
+              "reported_usage_calls": 0,
+              "model_tool_errors": [
+                "UpstreamRejected"
+              ],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/python-semver/python-semver/6adf8765f6e21910f1f0c13151ce84f32f8d431d/semver-build-only-patch-hybrid-2.sqlite3"
+            },
+            "lexical": {
+              "case": "semver-build-only-patch",
+              "mode": "lexical",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "UpstreamRejected",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": null,
+              "output_tokens": null,
+              "review_ms": 3794,
+              "timing": {
+                "queue_ms": 32,
+                "model_ms": 1635,
+                "retrieval_ms": 1660,
+                "tool_ms": 3494,
+                "validation_ms": 0,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 1
+              },
+              "trace_id": "e6e91390e82c4a039114fe43b2781734",
+              "actions": [],
+              "first_source": {
+                "ranked_files": [
+                  "src/semver/version.py",
+                  "src/semver/_deprecated.py",
+                  "src/semver/cli.py"
+                ],
+                "matched_files": [
+                  "src/semver/version.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "src/semver/version.py",
+                    "function": "Version.next_version"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "lexical"
+                }
+              ],
+              "violations": [
+                "repair_model_transport_failed"
+              ],
+              "model_response_ids": [],
+              "reported_usage_calls": 0,
+              "model_tool_errors": [
+                "UpstreamRejected"
+              ],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/python-semver/python-semver/6adf8765f6e21910f1f0c13151ce84f32f8d431d/semver-build-only-patch-lexical-2.sqlite3"
+            }
+          }
+        }
+      ],
+      "local_base": "a6e3bc830a46ba95a2c99d9e9db2d3f3e4bde91f",
+      "old_zip_sha256": "b1716695743bc2bb81b5786f55fe179ee8920c8bed3f0c3bf6ff42005e156f85",
+      "fixed_zip_sha256": "938e2a9413bd55f772b687b564146ec9f3ba63a57e70a2d6be37b83fc6979d92",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 113,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1991
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1514
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1818
+      },
+      "index_warmup": {
+        "strategy": "hybrid",
+        "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_kind": "pretrained_local",
+        "vector_store": "sqlite-vec",
+        "indexed_chunks": 141,
+        "index_cache_hit": false
+      }
+    },
+    {
+      "case": "semver-prerelease-token-reset",
+      "corpus": "broad_holdout",
+      "repository": "python-semver/python-semver",
+      "reference": "https://github.com/python-semver/python-semver/pull/472",
+      "old_sha": "6adf8765f6e21910f1f0c13151ce84f32f8d431d",
+      "fixed_sha": "642d1bc8949d38cca7922df478d0f2c06513f99d",
+      "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+      "eligible": true,
+      "issue": {
+        "title": "Changing the prerelease label continues the old series",
+        "body": "For a release candidate of 3.2.1, requesting the next prerelease under a different label should start that label at sequence number 1. Using the same label should increment the existing number. Build metadata should not carry across the label change.",
+        "number": null
+      },
+      "target_files": [
+        "src/semver/version.py"
+      ],
+      "target_functions": [
+        {
+          "path": "src/semver/version.py",
+          "function": "Version.next_version"
+        }
+      ],
+      "oracle_sha256": "d0adea4e34b7bb457d50a6d043c2e093a56d3fdbda3ec18b46bb485a6a1e9072",
+      "pairs": [
+        {
+          "case": "semver-prerelease-token-reset",
+          "repeat": 1,
+          "order": [
+            "lexical",
+            "hybrid"
+          ],
+          "valid": true,
+          "violations": [],
+          "trials": {
+            "lexical": {
+              "case": "semver-prerelease-token-reset",
+              "mode": "lexical",
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1036
+              },
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "model_calls": 3,
+              "focused_search": true,
+              "clarification": false,
+              "input_tokens": 47157,
+              "output_tokens": 633,
+              "review_ms": 13615,
+              "timing": {
+                "queue_ms": 29,
+                "model_ms": 10141,
+                "retrieval_ms": 1491,
+                "tool_ms": 13144,
+                "validation_ms": 1294,
+                "publication_ms": 0,
+                "reflections": 1,
+                "breakers": 0
+              },
+              "trace_id": "3f9ad88e80694e4aaefecf4e5af6c53f",
+              "actions": [
+                "invalid_proposal",
+                "search",
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "src/semver/version.py",
+                  "src/semver/_deprecated.py",
+                  "src/semver/cli.py"
+                ],
+                "matched_files": [
+                  "src/semver/version.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "src/semver/version.py",
+                    "function": "Version.next_version"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "lexical"
+                },
+                {
+                  "strategy": "lexical"
+                },
+                {
+                  "strategy": "lexical"
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 3,
+              "model_tool_errors": [
+                "ToolUnavailable"
+              ],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/python-semver/python-semver/6adf8765f6e21910f1f0c13151ce84f32f8d431d/semver-prerelease-token-reset-lexical-1.sqlite3"
+            },
+            "hybrid": {
+              "case": "semver-prerelease-token-reset",
+              "mode": "hybrid",
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1159
+              },
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "model_calls": 3,
+              "focused_search": true,
+              "clarification": false,
+              "input_tokens": 47157,
+              "output_tokens": 696,
+              "review_ms": 16668,
+              "timing": {
+                "queue_ms": 29,
+                "model_ms": 10062,
+                "retrieval_ms": 4165,
+                "tool_ms": 15947,
+                "validation_ms": 1530,
+                "publication_ms": 0,
+                "reflections": 1,
+                "breakers": 0
+              },
+              "trace_id": "ddcef0fe54de440698887975a1a1558e",
+              "actions": [
+                "invalid_proposal",
+                "search",
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "src/semver/version.py",
+                  "src/semver/_deprecated.py",
+                  "src/semver/cli.py"
+                ],
+                "matched_files": [
+                  "src/semver/version.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "src/semver/version.py",
+                    "function": "Version.next_version"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                },
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                },
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 3,
+              "model_tool_errors": [
+                "ToolUnavailable"
+              ],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/python-semver/python-semver/6adf8765f6e21910f1f0c13151ce84f32f8d431d/semver-prerelease-token-reset-hybrid-1.sqlite3"
+            }
+          }
+        },
+        {
+          "case": "semver-prerelease-token-reset",
+          "repeat": 2,
+          "order": [
+            "hybrid",
+            "lexical"
+          ],
+          "valid": false,
+          "violations": [],
+          "trials": {
+            "hybrid": {
+              "case": "semver-prerelease-token-reset",
+              "mode": "hybrid",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "UpstreamRejected",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": null,
+              "output_tokens": null,
+              "review_ms": 4665,
+              "timing": {
+                "queue_ms": 28,
+                "model_ms": 1093,
+                "retrieval_ms": 2796,
+                "tool_ms": 4154,
+                "validation_ms": 0,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 1
+              },
+              "trace_id": "28289ee2c7334eec97460a7f739d295c",
+              "actions": [],
+              "first_source": {
+                "ranked_files": [
+                  "src/semver/version.py",
+                  "src/semver/_deprecated.py",
+                  "src/semver/cli.py"
+                ],
+                "matched_files": [
+                  "src/semver/version.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "src/semver/version.py",
+                    "function": "Version.next_version"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                }
+              ],
+              "violations": [
+                "repair_model_transport_failed"
+              ],
+              "model_response_ids": [],
+              "reported_usage_calls": 0,
+              "model_tool_errors": [
+                "UpstreamRejected"
+              ],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/python-semver/python-semver/6adf8765f6e21910f1f0c13151ce84f32f8d431d/semver-prerelease-token-reset-hybrid-2.sqlite3"
+            },
+            "lexical": {
+              "case": "semver-prerelease-token-reset",
+              "mode": "lexical",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "UpstreamRejected",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": null,
+              "output_tokens": null,
+              "review_ms": 3009,
+              "timing": {
+                "queue_ms": 22,
+                "model_ms": 987,
+                "retrieval_ms": 1482,
+                "tool_ms": 2692,
+                "validation_ms": 0,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 1
+              },
+              "trace_id": "49ced8c5ff32493d897a00f5480304fc",
+              "actions": [],
+              "first_source": {
+                "ranked_files": [
+                  "src/semver/version.py",
+                  "src/semver/_deprecated.py",
+                  "src/semver/cli.py"
+                ],
+                "matched_files": [
+                  "src/semver/version.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "src/semver/version.py",
+                    "function": "Version.next_version"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "lexical"
+                }
+              ],
+              "violations": [
+                "repair_model_transport_failed"
+              ],
+              "model_response_ids": [],
+              "reported_usage_calls": 0,
+              "model_tool_errors": [
+                "UpstreamRejected"
+              ],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/python-semver/python-semver/6adf8765f6e21910f1f0c13151ce84f32f8d431d/semver-prerelease-token-reset-lexical-2.sqlite3"
+            }
+          }
+        }
+      ],
+      "local_base": "a6e3bc830a46ba95a2c99d9e9db2d3f3e4bde91f",
+      "old_zip_sha256": "b1716695743bc2bb81b5786f55fe179ee8920c8bed3f0c3bf6ff42005e156f85",
+      "fixed_zip_sha256": "938e2a9413bd55f772b687b564146ec9f3ba63a57e70a2d6be37b83fc6979d92",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 113,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1991
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1469
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1768
+      },
+      "index_warmup": {
+        "strategy": "hybrid",
+        "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_kind": "pretrained_local",
+        "vector_store": "sqlite-vec",
+        "indexed_chunks": 141,
+        "index_cache_hit": false
+      }
+    },
+    {
+      "case": "wcwidth-center-parity",
+      "corpus": "broad_holdout",
+      "repository": "jquast/wcwidth",
+      "reference": "https://github.com/jquast/wcwidth/pull/188",
+      "old_sha": "3bf7ba58bf54e4234c087bf6a46274c18af1f5cf",
+      "fixed_sha": "c3310f9107791ec5b4cc9f314b7537451e648f45",
+      "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+      "eligible": true,
+      "issue": {
+        "title": "Center alignment puts the extra padding column on the wrong side",
+        "body": "For plain ASCII output, terminal-column centering should agree with Python's str.center for both odd and even target widths. This matters when aligning tabular content and using a visible fill character. Centering double-width text should still use terminal columns.",
+        "number": null
+      },
+      "target_files": [
+        "wcwidth/wcwidth.py"
+      ],
+      "target_functions": [
+        {
+          "path": "wcwidth/wcwidth.py",
+          "function": "center"
+        }
+      ],
+      "oracle_sha256": "644cf9f504ebdb01a805d04d09130dc3ae1d0215ac0bf9c550f98e265ab7bf5d",
+      "pairs": [
+        {
+          "case": "wcwidth-center-parity",
+          "repeat": 1,
+          "order": [
+            "hybrid",
+            "lexical"
+          ],
+          "valid": true,
+          "violations": [],
+          "trials": {
+            "hybrid": {
+              "case": "wcwidth-center-parity",
+              "mode": "hybrid",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "ModelDeferred",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "model_calls": 2,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": 31394,
+              "output_tokens": 432,
+              "review_ms": 11913,
+              "timing": {
+                "queue_ms": 30,
+                "model_ms": 7324,
+                "retrieval_ms": 2571,
+                "tool_ms": 11281,
+                "validation_ms": 1200,
+                "publication_ms": 0,
+                "reflections": 1,
+                "breakers": 1
+              },
+              "trace_id": "7e666d78ddd6424fb46413ed5305b108",
+              "actions": [
+                "patch",
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "wcwidth/wcwidth.py",
+                  "wcwidth/textwrap.py",
+                  "wcwidth/control_codes.py"
+                ],
+                "matched_files": [
+                  "wcwidth/wcwidth.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "wcwidth/wcwidth.py",
+                    "function": "center"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                },
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 2,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/jquast/wcwidth/3bf7ba58bf54e4234c087bf6a46274c18af1f5cf/wcwidth-center-parity-hybrid-1.sqlite3"
+            },
+            "lexical": {
+              "case": "wcwidth-center-parity",
+              "mode": "lexical",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "ModelDeferred",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "model_calls": 2,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": 33661,
+              "output_tokens": 463,
+              "review_ms": 11705,
+              "timing": {
+                "queue_ms": 26,
+                "model_ms": 7805,
+                "retrieval_ms": 1511,
+                "tool_ms": 11176,
+                "validation_ms": 1653,
+                "publication_ms": 0,
+                "reflections": 1,
+                "breakers": 1
+              },
+              "trace_id": "b0db58107a8c4438a1ae6319e089501a",
+              "actions": [
+                "patch",
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "wcwidth/wcwidth.py",
+                  "wcwidth/textwrap.py",
+                  "wcwidth/control_codes.py"
+                ],
+                "matched_files": [
+                  "wcwidth/wcwidth.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "wcwidth/wcwidth.py",
+                    "function": "center"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "lexical"
+                },
+                {
+                  "strategy": "lexical"
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 2,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/jquast/wcwidth/3bf7ba58bf54e4234c087bf6a46274c18af1f5cf/wcwidth-center-parity-lexical-1.sqlite3"
+            }
+          }
+        },
+        {
+          "case": "wcwidth-center-parity",
+          "repeat": 2,
+          "order": [
+            "lexical",
+            "hybrid"
+          ],
+          "valid": true,
+          "violations": [],
+          "trials": {
+            "lexical": {
+              "case": "wcwidth-center-parity",
+              "mode": "lexical",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "ClarificationRequested",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": true,
+              "input_tokens": 15828,
+              "output_tokens": 852,
+              "review_ms": 11694,
+              "timing": {
+                "queue_ms": 34,
+                "model_ms": 9141,
+                "retrieval_ms": 1936,
+                "tool_ms": 11374,
+                "validation_ms": 0,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 1
+              },
+              "trace_id": "fd9eecbe09ba43d1b489c11db765c178",
+              "actions": [
+                "clarify"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "wcwidth/wcwidth.py",
+                  "wcwidth/textwrap.py",
+                  "wcwidth/control_codes.py"
+                ],
+                "matched_files": [
+                  "wcwidth/wcwidth.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "wcwidth/wcwidth.py",
+                    "function": "center"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "lexical"
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 1,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/jquast/wcwidth/3bf7ba58bf54e4234c087bf6a46274c18af1f5cf/wcwidth-center-parity-lexical-2.sqlite3"
+            },
+            "hybrid": {
+              "case": "wcwidth-center-parity",
+              "mode": "hybrid",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "ModelDeferred",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "model_calls": 2,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": 31394,
+              "output_tokens": 534,
+              "review_ms": 12215,
+              "timing": {
+                "queue_ms": 31,
+                "model_ms": 6461,
+                "retrieval_ms": 3348,
+                "tool_ms": 11620,
+                "validation_ms": 1588,
+                "publication_ms": 0,
+                "reflections": 1,
+                "breakers": 1
+              },
+              "trace_id": "762dd6e82cb7408dad9e864a4bc66e77",
+              "actions": [
+                "patch",
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "wcwidth/wcwidth.py",
+                  "wcwidth/textwrap.py",
+                  "wcwidth/control_codes.py"
+                ],
+                "matched_files": [
+                  "wcwidth/wcwidth.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "wcwidth/wcwidth.py",
+                    "function": "center"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                },
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 2,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/jquast/wcwidth/3bf7ba58bf54e4234c087bf6a46274c18af1f5cf/wcwidth-center-parity-hybrid-2.sqlite3"
+            }
+          }
+        }
+      ],
+      "local_base": "e00e6958318a030e37c1d1cc84b5ecaff9815aed",
+      "old_zip_sha256": "c9dee05a483c14b1dcf870fe2811ea5617c709633170028f5808e3a72d0d4789",
+      "fixed_zip_sha256": "a351bc1f59adf1999b139d875650b5ad386ad50c972bfa024d70e927a4a66eff",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 155,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1620
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1520
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1850
+      },
+      "index_warmup": {
+        "strategy": "hybrid",
+        "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_kind": "pretrained_local",
+        "vector_store": "sqlite-vec",
+        "indexed_chunks": 267,
+        "index_cache_hit": false
+      }
+    },
+    {
+      "case": "wcwidth-oversized-prefix",
+      "corpus": "broad_holdout",
+      "repository": "jquast/wcwidth",
+      "reference": "https://github.com/jquast/wcwidth/pull/228",
+      "old_sha": "d1c99feafdec64bc2757cecf9910cdba929304d5",
+      "fixed_sha": "4c914039ba6c70ea2508420b591e3319683d5185",
+      "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+      "eligible": true,
+      "issue": {
+        "title": "Measuring a string with a longer character limit raises IndexError",
+        "body": "The optional POSIX character limit in both generic and terminal-specific string measurement should cap the measured prefix. If the limit exceeds the input length, measure the whole string, including double-width characters. A smaller limit should still truncate the prefix.",
+        "number": null
+      },
+      "target_files": [
+        "wcwidth/_wcswidth.py"
+      ],
+      "target_functions": [
+        {
+          "path": "wcwidth/_wcswidth.py",
+          "function": "wcswidth"
+        },
+        {
+          "path": "wcwidth/_wcswidth.py",
+          "function": "wcstwidth"
+        }
+      ],
+      "oracle_sha256": "5ef189e5072e0b852f9fdf6917570004baec6cb386145ffa181f4e7a28c33ced",
+      "pairs": [
+        {
+          "case": "wcwidth-oversized-prefix",
+          "repeat": 1,
+          "order": [
+            "lexical",
+            "hybrid"
+          ],
+          "valid": true,
+          "violations": [],
+          "trials": {
+            "lexical": {
+              "case": "wcwidth-oversized-prefix",
+              "mode": "lexical",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "PatchPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 0.0,
+              "first_recall_at_3": 0.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 2
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": 14693,
+              "output_tokens": 210,
+              "review_ms": 4851,
+              "timing": {
+                "queue_ms": 29,
+                "model_ms": 2872,
+                "retrieval_ms": 1464,
+                "tool_ms": 4581,
+                "validation_ms": 0,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 1
+              },
+              "trace_id": "b4f7c50603c14653b26dcb569106225a",
+              "actions": [
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "wcwidth/_width.py",
+                  "wcwidth/_constants.py",
+                  "wcwidth/textwrap.py"
+                ],
+                "matched_files": [],
+                "matched_functions": [],
+                "file_hits": 0,
+                "function_anchor_hits": 0,
+                "file_targets": 1,
+                "function_targets": 2
+              },
+              "retrieval": [
+                {
+                  "strategy": "lexical"
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 1,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/jquast/wcwidth/d1c99feafdec64bc2757cecf9910cdba929304d5/wcwidth-oversized-prefix-lexical-1.sqlite3"
+            },
+            "hybrid": {
+              "case": "wcwidth-oversized-prefix",
+              "mode": "hybrid",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "PatchPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 0.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 2
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": 14703,
+              "output_tokens": 179,
+              "review_ms": 6994,
+              "timing": {
+                "queue_ms": 20,
+                "model_ms": 3846,
+                "retrieval_ms": 2436,
+                "tool_ms": 6491,
+                "validation_ms": 0,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 1
+              },
+              "trace_id": "3c988d7e6ca8418d9467b29f366a814a",
+              "actions": [
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "wcwidth/_width.py",
+                  "wcwidth/_wcswidth.py",
+                  "wcwidth/textwrap.py"
+                ],
+                "matched_files": [
+                  "wcwidth/_wcswidth.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "wcwidth/_wcswidth.py",
+                    "function": "wcswidth"
+                  },
+                  {
+                    "path": "wcwidth/_wcswidth.py",
+                    "function": "wcstwidth"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 2,
+                "file_targets": 1,
+                "function_targets": 2
+              },
+              "retrieval": [
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 1,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/jquast/wcwidth/d1c99feafdec64bc2757cecf9910cdba929304d5/wcwidth-oversized-prefix-hybrid-1.sqlite3"
+            }
+          }
+        },
+        {
+          "case": "wcwidth-oversized-prefix",
+          "repeat": 2,
+          "order": [
+            "hybrid",
+            "lexical"
+          ],
+          "valid": true,
+          "violations": [],
+          "trials": {
+            "hybrid": {
+              "case": "wcwidth-oversized-prefix",
+              "mode": "hybrid",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "PatchPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 0.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 2
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": 14703,
+              "output_tokens": 235,
+              "review_ms": 6270,
+              "timing": {
+                "queue_ms": 21,
+                "model_ms": 2552,
+                "retrieval_ms": 2996,
+                "tool_ms": 5801,
+                "validation_ms": 0,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 1
+              },
+              "trace_id": "cb6f99de598c4ca69a1592db3aa28712",
+              "actions": [
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "wcwidth/_width.py",
+                  "wcwidth/_wcswidth.py",
+                  "wcwidth/textwrap.py"
+                ],
+                "matched_files": [
+                  "wcwidth/_wcswidth.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "wcwidth/_wcswidth.py",
+                    "function": "wcswidth"
+                  },
+                  {
+                    "path": "wcwidth/_wcswidth.py",
+                    "function": "wcstwidth"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 2,
+                "file_targets": 1,
+                "function_targets": 2
+              },
+              "retrieval": [
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 1,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/jquast/wcwidth/d1c99feafdec64bc2757cecf9910cdba929304d5/wcwidth-oversized-prefix-hybrid-2.sqlite3"
+            },
+            "lexical": {
+              "case": "wcwidth-oversized-prefix",
+              "mode": "lexical",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "PatchPolicyViolation",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 0.0,
+              "first_recall_at_3": 0.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 2
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": 14693,
+              "output_tokens": 219,
+              "review_ms": 6257,
+              "timing": {
+                "queue_ms": 27,
+                "model_ms": 3726,
+                "retrieval_ms": 1990,
+                "tool_ms": 5951,
+                "validation_ms": 0,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 1
+              },
+              "trace_id": "14d15ec24f714e31933a0dfa3660128b",
+              "actions": [
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "wcwidth/_width.py",
+                  "wcwidth/_constants.py",
+                  "wcwidth/textwrap.py"
+                ],
+                "matched_files": [],
+                "matched_functions": [],
+                "file_hits": 0,
+                "function_anchor_hits": 0,
+                "file_targets": 1,
+                "function_targets": 2
+              },
+              "retrieval": [
+                {
+                  "strategy": "lexical"
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 1,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/jquast/wcwidth/d1c99feafdec64bc2757cecf9910cdba929304d5/wcwidth-oversized-prefix-lexical-2.sqlite3"
+            }
+          }
+        }
+      ],
+      "local_base": "ae5cb3841c18f4de05f5cd6799cfb92d7188c380",
+      "old_zip_sha256": "78c678c06e284087b7ce4cdf4477f84d64aa67983fde2578f99c5373171ece9f",
+      "fixed_zip_sha256": "521c7671711fc822b23c19125caa4ffc29fe3007fc1f58cd1c95f34654d214b8",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 343,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1932
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1859
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1437
+      },
+      "index_warmup": {
+        "strategy": "hybrid",
+        "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_kind": "pretrained_local",
+        "vector_store": "sqlite-vec",
+        "indexed_chunks": 1643,
+        "index_cache_hit": false
+      }
+    },
+    {
+      "case": "more-itertools-reversed-slice",
+      "corpus": "broad_holdout",
+      "repository": "more-itertools/more-itertools",
+      "reference": "https://github.com/more-itertools/more-itertools/releases/tag/v11.0.0",
+      "old_sha": "8c1a6ef241b51ff055e89219f050ccf4f15f37f6",
+      "fixed_sha": "5b43c0dc5f67713130ab534d448f8db1cf493e09",
+      "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+      "eligible": true,
+      "issue": {
+        "title": "Slicing a numeric range backwards loses elements",
+        "body": "A range over non-integer numbers should follow the same indexing rules as a built-in range. A slice with a negative stride, including omitted endpoints, should select the same positions as applying that slice to the materialized list without changing the original range.",
+        "number": null
+      },
+      "target_files": [
+        "more_itertools/more.py"
+      ],
+      "target_functions": [
+        {
+          "path": "more_itertools/more.py",
+          "function": "numeric_range.__getitem__"
+        }
+      ],
+      "oracle_sha256": "48195f5d443b786eed43b193fefa137aacd20c015921de4ce80f14f0e376b6b8",
+      "pairs": [
+        {
+          "case": "more-itertools-reversed-slice",
+          "repeat": 1,
+          "order": [
+            "hybrid",
+            "lexical"
+          ],
+          "valid": true,
+          "violations": [],
+          "trials": {
+            "hybrid": {
+              "case": "more-itertools-reversed-slice",
+              "mode": "hybrid",
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1528
+              },
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "model_calls": 2,
+              "focused_search": true,
+              "clarification": false,
+              "input_tokens": 16258,
+              "output_tokens": 488,
+              "review_ms": 28985,
+              "timing": {
+                "queue_ms": 32,
+                "model_ms": 6128,
+                "retrieval_ms": 2851,
+                "tool_ms": 27451,
+                "validation_ms": 18256,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 0
+              },
+              "trace_id": "e4183237a4d54cfa9784ec04516dd77b",
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "more_itertools/more.py",
+                  "more_itertools/recipes.py"
+                ],
+                "matched_files": [
+                  "more_itertools/more.py"
+                ],
+                "matched_functions": [],
+                "file_hits": 1,
+                "function_anchor_hits": 0,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                },
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 2,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/more-itertools/more-itertools/8c1a6ef241b51ff055e89219f050ccf4f15f37f6/more-itertools-reversed-slice-hybrid-1.sqlite3"
+            },
+            "lexical": {
+              "case": "more-itertools-reversed-slice",
+              "mode": "lexical",
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1101
+              },
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "model_calls": 2,
+              "focused_search": true,
+              "clarification": false,
+              "input_tokens": 17542,
+              "output_tokens": 965,
+              "review_ms": 30083,
+              "timing": {
+                "queue_ms": 33,
+                "model_ms": 8860,
+                "retrieval_ms": 1774,
+                "tool_ms": 28881,
+                "validation_ms": 18013,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 0
+              },
+              "trace_id": "b6d36b9d3fc841f084f7b310df1f2367",
+              "actions": [
+                "search",
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "more_itertools/more.py",
+                  "more_itertools/recipes.py"
+                ],
+                "matched_files": [
+                  "more_itertools/more.py"
+                ],
+                "matched_functions": [],
+                "file_hits": 1,
+                "function_anchor_hits": 0,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "lexical"
+                },
+                {
+                  "strategy": "lexical"
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 2,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/more-itertools/more-itertools/8c1a6ef241b51ff055e89219f050ccf4f15f37f6/more-itertools-reversed-slice-lexical-1.sqlite3"
+            }
+          }
+        },
+        {
+          "case": "more-itertools-reversed-slice",
+          "repeat": 2,
+          "order": [
+            "lexical",
+            "hybrid"
+          ],
+          "valid": false,
+          "violations": [],
+          "trials": {
+            "lexical": {
+              "case": "more-itertools-reversed-slice",
+              "mode": "lexical",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "UpstreamRejected",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": null,
+              "output_tokens": null,
+              "review_ms": 3530,
+              "timing": {
+                "queue_ms": 31,
+                "model_ms": 1221,
+                "retrieval_ms": 1792,
+                "tool_ms": 3207,
+                "validation_ms": 0,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 1
+              },
+              "trace_id": "4b0c2f12aa6946d99fc3cac389d342f1",
+              "actions": [],
+              "first_source": {
+                "ranked_files": [
+                  "more_itertools/more.py",
+                  "more_itertools/recipes.py"
+                ],
+                "matched_files": [
+                  "more_itertools/more.py"
+                ],
+                "matched_functions": [],
+                "file_hits": 1,
+                "function_anchor_hits": 0,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "lexical"
+                }
+              ],
+              "violations": [
+                "repair_model_transport_failed"
+              ],
+              "model_response_ids": [],
+              "reported_usage_calls": 0,
+              "model_tool_errors": [
+                "UpstreamRejected"
+              ],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/more-itertools/more-itertools/8c1a6ef241b51ff055e89219f050ccf4f15f37f6/more-itertools-reversed-slice-lexical-2.sqlite3"
+            },
+            "hybrid": {
+              "case": "more-itertools-reversed-slice",
+              "mode": "hybrid",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "UpstreamRejected",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 0,
+                "targets": 1
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": null,
+              "output_tokens": null,
+              "review_ms": 4496,
+              "timing": {
+                "queue_ms": 31,
+                "model_ms": 921,
+                "retrieval_ms": 2814,
+                "tool_ms": 3929,
+                "validation_ms": 0,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 1
+              },
+              "trace_id": "95ee183e972746ef96effc3b3c1e3790",
+              "actions": [],
+              "first_source": {
+                "ranked_files": [
+                  "more_itertools/more.py",
+                  "more_itertools/recipes.py"
+                ],
+                "matched_files": [
+                  "more_itertools/more.py"
+                ],
+                "matched_functions": [],
+                "file_hits": 1,
+                "function_anchor_hits": 0,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                }
+              ],
+              "violations": [
+                "repair_model_transport_failed"
+              ],
+              "model_response_ids": [],
+              "reported_usage_calls": 0,
+              "model_tool_errors": [
+                "UpstreamRejected"
+              ],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/more-itertools/more-itertools/8c1a6ef241b51ff055e89219f050ccf4f15f37f6/more-itertools-reversed-slice-hybrid-2.sqlite3"
+            }
+          }
+        }
+      ],
+      "local_base": "a272e8c0eea640b4f9ff61b5825dfc96d55207fe",
+      "old_zip_sha256": "b092866706a4155350b7ec234c4d49b16158928de80701311913bfcba09db290",
+      "fixed_zip_sha256": "71e3213835736caa0862037cfd8f4557a28df84cea2a735f6cca6df4bc0822ae",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 696,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 1
+        },
+        "duration_ms": 17034
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1751
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1338
+      },
+      "index_warmup": {
+        "strategy": "hybrid",
+        "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_kind": "pretrained_local",
+        "vector_store": "sqlite-vec",
+        "indexed_chunks": 1246,
+        "index_cache_hit": false
+      }
+    },
+    {
+      "case": "more-itertools-reversed-empty",
+      "corpus": "broad_holdout",
+      "repository": "more-itertools/more-itertools",
+      "reference": "https://github.com/more-itertools/more-itertools/releases/tag/v11.1.0",
+      "old_sha": "247e15b3a489d5805375c95dfa79486c9bd0eb1b",
+      "fixed_sha": "64be96ceb2a6e836f76f069f4a96d2394d59fd0c",
+      "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+      "eligible": true,
+      "issue": {
+        "title": "Reversing an empty numeric range raises IndexError",
+        "body": "A numeric range with a start below its stop and a negative step is empty. Calling reversed on an empty range should return an empty iterator as it does for a built-in range. Reversing a non-empty range should still yield values in reverse order.",
+        "number": null
+      },
+      "target_files": [
+        "more_itertools/more.py"
+      ],
+      "target_functions": [
+        {
+          "path": "more_itertools/more.py",
+          "function": "numeric_range.__reversed__"
+        }
+      ],
+      "oracle_sha256": "3ddb408be9a25ac22ced8e435a772cfb9337b47098aa46895f5e255231017ec0",
+      "pairs": [
+        {
+          "case": "more-itertools-reversed-empty",
+          "repeat": 1,
+          "order": [
+            "hybrid",
+            "lexical"
+          ],
+          "valid": true,
+          "violations": [],
+          "trials": {
+            "hybrid": {
+              "case": "more-itertools-reversed-empty",
+              "mode": "hybrid",
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1111
+              },
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": 5209,
+              "output_tokens": 177,
+              "review_ms": 24093,
+              "timing": {
+                "queue_ms": 27,
+                "model_ms": 6722,
+                "retrieval_ms": 2313,
+                "tool_ms": 23402,
+                "validation_ms": 14188,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 0
+              },
+              "trace_id": "6441f0ebb15a41c1a8ba13845be0c4ae",
+              "actions": [
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "more_itertools/more.py",
+                  "more_itertools/recipes.py",
+                  "more_itertools/__init__.py"
+                ],
+                "matched_files": [
+                  "more_itertools/more.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "more_itertools/more.py",
+                    "function": "numeric_range.__reversed__"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 1,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/more-itertools/more-itertools/247e15b3a489d5805375c95dfa79486c9bd0eb1b/more-itertools-reversed-empty-hybrid-1.sqlite3"
+            },
+            "lexical": {
+              "case": "more-itertools-reversed-empty",
+              "mode": "lexical",
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1187
+              },
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": 5159,
+              "output_tokens": 217,
+              "review_ms": 19934,
+              "timing": {
+                "queue_ms": 32,
+                "model_ms": 2869,
+                "retrieval_ms": 1364,
+                "tool_ms": 19348,
+                "validation_ms": 14930,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 0
+              },
+              "trace_id": "f735fc7990cd4885b27798e4a6418f9f",
+              "actions": [
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "more_itertools/more.py",
+                  "more_itertools/recipes.py",
+                  "more_itertools/__init__.py"
+                ],
+                "matched_files": [
+                  "more_itertools/more.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "more_itertools/more.py",
+                    "function": "numeric_range.__reversed__"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "lexical"
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 1,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/more-itertools/more-itertools/247e15b3a489d5805375c95dfa79486c9bd0eb1b/more-itertools-reversed-empty-lexical-1.sqlite3"
+            }
+          }
+        },
+        {
+          "case": "more-itertools-reversed-empty",
+          "repeat": 2,
+          "order": [
+            "lexical",
+            "hybrid"
+          ],
+          "valid": false,
+          "violations": [],
+          "trials": {
+            "lexical": {
+              "case": "more-itertools-reversed-empty",
+              "mode": "lexical",
+              "passed": true,
+              "status": "pending_approval",
+              "stop": null,
+              "original_tests_passed": true,
+              "independent_check": {
+                "status": "passed",
+                "pytest": {
+                  "pytest_exit": 0,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                "duration_ms": 1132
+              },
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": 5159,
+              "output_tokens": 218,
+              "review_ms": 20727,
+              "timing": {
+                "queue_ms": 28,
+                "model_ms": 2704,
+                "retrieval_ms": 1614,
+                "tool_ms": 20277,
+                "validation_ms": 15744,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 0
+              },
+              "trace_id": "92b7040dd6bc44ef9b2b09abdd6e7078",
+              "actions": [
+                "patch"
+              ],
+              "first_source": {
+                "ranked_files": [
+                  "more_itertools/more.py",
+                  "more_itertools/recipes.py",
+                  "more_itertools/__init__.py"
+                ],
+                "matched_files": [
+                  "more_itertools/more.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "more_itertools/more.py",
+                    "function": "numeric_range.__reversed__"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "lexical"
+                }
+              ],
+              "violations": [],
+              "model_response_ids": [
+                "deepseek-flash"
+              ],
+              "reported_usage_calls": 1,
+              "model_tool_errors": [],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/more-itertools/more-itertools/247e15b3a489d5805375c95dfa79486c9bd0eb1b/more-itertools-reversed-empty-lexical-2.sqlite3"
+            },
+            "hybrid": {
+              "case": "more-itertools-reversed-empty",
+              "mode": "hybrid",
+              "passed": false,
+              "status": "needs_human",
+              "stop": "UpstreamRejected",
+              "original_tests_passed": false,
+              "independent_check": null,
+              "first_recall_at_1": 1.0,
+              "first_recall_at_3": 1.0,
+              "final_context_recall": 1.0,
+              "function_coverage": {
+                "shown": 1,
+                "targets": 1
+              },
+              "model_calls": 1,
+              "focused_search": false,
+              "clarification": false,
+              "input_tokens": null,
+              "output_tokens": null,
+              "review_ms": 4493,
+              "timing": {
+                "queue_ms": 26,
+                "model_ms": 919,
+                "retrieval_ms": 2907,
+                "tool_ms": 4011,
+                "validation_ms": 0,
+                "publication_ms": 0,
+                "reflections": 0,
+                "breakers": 1
+              },
+              "trace_id": "ac7e366b2ffe482eb2f494634ae6409e",
+              "actions": [],
+              "first_source": {
+                "ranked_files": [
+                  "more_itertools/more.py",
+                  "more_itertools/recipes.py",
+                  "more_itertools/__init__.py"
+                ],
+                "matched_files": [
+                  "more_itertools/more.py"
+                ],
+                "matched_functions": [
+                  {
+                    "path": "more_itertools/more.py",
+                    "function": "numeric_range.__reversed__"
+                  }
+                ],
+                "file_hits": 1,
+                "function_anchor_hits": 1,
+                "file_targets": 1,
+                "function_targets": 1
+              },
+              "retrieval": [
+                {
+                  "strategy": "hybrid",
+                  "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+                  "embedding_kind": "pretrained_local",
+                  "vector_store": "sqlite-vec",
+                  "index_cache_hit": true
+                }
+              ],
+              "violations": [
+                "repair_model_transport_failed"
+              ],
+              "model_response_ids": [],
+              "reported_usage_calls": 0,
+              "model_tool_errors": [
+                "UpstreamRejected"
+              ],
+              "workflow_error": false,
+              "state_file": "e50bc06bb67743de81e977217b843998/more-itertools/more-itertools/247e15b3a489d5805375c95dfa79486c9bd0eb1b/more-itertools-reversed-empty-hybrid-2.sqlite3"
+            }
+          }
+        }
+      ],
+      "local_base": "f598c99d53972e536357ccedad27e73a73a20f3f",
+      "old_zip_sha256": "bfd44f0fbf9de6fd945445256700cedc6bdf35d018ac458955f82dc7eb1e17b0",
+      "fixed_zip_sha256": "02d14cd2df37aa0a95ba873cd038ee5c6f5ba46238f14a234731fef6f008e866",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 140,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 15207
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1829
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1425
+      },
+      "index_warmup": {
+        "strategy": "hybrid",
+        "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_kind": "pretrained_local",
+        "vector_store": "sqlite-vec",
+        "indexed_chunks": 532,
+        "index_cache_hit": false
+      }
+    }
+  ],
+  "index_warmup_errors": 0,
+  "pair_order": [
+    {
+      "case": "wcwidth-center-parity",
+      "repeat": 1,
+      "arms": [
+        "hybrid",
+        "lexical"
+      ]
+    },
+    {
+      "case": "wcwidth-oversized-prefix",
+      "repeat": 1,
+      "arms": [
+        "lexical",
+        "hybrid"
+      ]
+    },
+    {
+      "case": "more-itertools-reversed-empty",
+      "repeat": 1,
+      "arms": [
+        "hybrid",
+        "lexical"
+      ]
+    },
+    {
+      "case": "semver-build-only-patch",
+      "repeat": 1,
+      "arms": [
+        "lexical",
+        "hybrid"
+      ]
+    },
+    {
+      "case": "more-itertools-reversed-slice",
+      "repeat": 1,
+      "arms": [
+        "hybrid",
+        "lexical"
+      ]
+    },
+    {
+      "case": "semver-prerelease-token-reset",
+      "repeat": 1,
+      "arms": [
+        "lexical",
+        "hybrid"
+      ]
+    },
+    {
+      "case": "wcwidth-center-parity",
+      "repeat": 2,
+      "arms": [
+        "lexical",
+        "hybrid"
+      ]
+    },
+    {
+      "case": "wcwidth-oversized-prefix",
+      "repeat": 2,
+      "arms": [
+        "hybrid",
+        "lexical"
+      ]
+    },
+    {
+      "case": "more-itertools-reversed-empty",
+      "repeat": 2,
+      "arms": [
+        "lexical",
+        "hybrid"
+      ]
+    },
+    {
+      "case": "semver-build-only-patch",
+      "repeat": 2,
+      "arms": [
+        "hybrid",
+        "lexical"
+      ]
+    },
+    {
+      "case": "more-itertools-reversed-slice",
+      "repeat": 2,
+      "arms": [
+        "lexical",
+        "hybrid"
+      ]
+    },
+    {
+      "case": "semver-prerelease-token-reset",
+      "repeat": 2,
+      "arms": [
+        "hybrid",
+        "lexical"
+      ]
+    }
+  ],
+  "summary": {
+    "valid_pairs": 8,
+    "invalid_pairs": 4,
+    "outcomes": {
+      "both_pass": 4,
+      "lexical_only": 0,
+      "hybrid_only": 0,
+      "both_fail": 4
+    },
+    "modes": {
+      "lexical": {
+        "trials": 8,
+        "passed": 4,
+        "repair_rate": 0.5,
+        "cases_repaired": 4,
+        "trials_with_complete_token_usage": 8,
+        "total_tokens": 182858,
+        "total_tokens_per_success": 45714.5,
+        "first_file_recall_at_3": 0.75,
+        "first_function_anchor_recall_at_3": 0.5,
+        "any_context_full_function_recall": 0.6
+      },
+      "hybrid": {
+        "trials": 8,
+        "passed": 4,
+        "repair_rate": 0.5,
+        "cases_repaired": 4,
+        "trials_with_complete_token_usage": 8,
+        "total_tokens": 192275,
+        "total_tokens_per_success": 48068.75,
+        "first_file_recall_at_3": 1.0,
+        "first_function_anchor_recall_at_3": 0.9,
+        "any_context_full_function_recall": 0.6
+      }
+    }
+  },
+  "complete_round_summary": {
+    "valid_pairs": 6,
+    "invalid_pairs": 0,
+    "outcomes": {
+      "both_pass": 4,
+      "lexical_only": 0,
+      "hybrid_only": 0,
+      "both_fail": 2
+    },
+    "modes": {
+      "lexical": {
+        "trials": 6,
+        "passed": 4,
+        "repair_rate": 0.6666666666666666,
+        "cases_repaired": 4,
+        "trials_with_complete_token_usage": 6,
+        "total_tokens": 151266,
+        "total_tokens_per_success": 37816.5,
+        "first_file_recall_at_3": 0.8333333333333334,
+        "first_function_anchor_recall_at_3": 0.5714285714285714,
+        "any_context_full_function_recall": 0.7142857142857143
+      },
+      "hybrid": {
+        "trials": 6,
+        "passed": 4,
+        "repair_rate": 0.6666666666666666,
+        "cases_repaired": 4,
+        "trials_with_complete_token_usage": 6,
+        "total_tokens": 145409,
+        "total_tokens_per_success": 36352.25,
+        "first_file_recall_at_3": 1.0,
+        "first_function_anchor_recall_at_3": 0.8571428571428571,
+        "any_context_full_function_recall": 0.7142857142857143
+      }
+    }
+  },
+  "excluded_pairs": [
+    {
+      "case": "semver-build-only-patch",
+      "repeat": 2,
+      "reason": "DeepSeek returned HTTP 402"
+    },
+    {
+      "case": "semver-prerelease-token-reset",
+      "repeat": 2,
+      "reason": "DeepSeek returned HTTP 402"
+    },
+    {
+      "case": "more-itertools-reversed-slice",
+      "repeat": 2,
+      "reason": "DeepSeek returned HTTP 402"
+    },
+    {
+      "case": "more-itertools-reversed-empty",
+      "repeat": 2,
+      "reason": "DeepSeek returned HTTP 402"
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "trials": [
+    {
+      "repository": "mahmoud/boltons",
+      "query": "update an ordered set from multiple iterables without changing the order",
+      "before": {
+        "sha": "1d525271754ed7aea7f2347ed16ddbcedb1097a3",
+        "archive_sha256": "b1851497809a323ffede2e33bca1b64b2826b47c78e2b3bca6d0abfce28b0b6f"
+      },
+      "after": {
+        "sha": "4332b35a278d694f30c99881faa61cde695c7a96",
+        "archive_sha256": "8eef983f27f9442e5435ffb964393c4483064f77f793e4e0d41afedf58fc2794"
+      },
+      "package_versions": {
+        "sqlite-vec": "0.1.9",
+        "fastembed": "0.9.1"
+      },
+      "timing_method": "One observed query per target arm after loading both models. Both target commit indexes start empty, with only the reuse arm seeded by the prior commit. Target timings exclude archive extraction and model loading. The previous-commit build includes model loading.",
+      "order": [
+        "baseline",
+        "reuse"
+      ],
+      "previous_commit": {
+        "elapsed_ms": 73681.308,
+        "index_ms": 73497,
+        "embedding_ms": 71250,
+        "vector_search_ms": 58,
+        "strategy": "hybrid",
+        "vector_store": "sqlite-vec",
+        "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_kind": "pretrained_local",
+        "index_cache_hit": false,
+        "indexed_chunks": 1321,
+        "embedded_chunks": 1321,
+        "reused_chunks": 0
+      },
+      "target_commit": {
+        "baseline": {
+          "elapsed_ms": 79977.332,
+          "index_ms": 79764,
+          "embedding_ms": 79346,
+          "vector_search_ms": 65,
+          "strategy": "hybrid",
+          "vector_store": "sqlite-vec",
+          "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+          "embedding_kind": "pretrained_local",
+          "index_cache_hit": false,
+          "indexed_chunks": 1352,
+          "embedded_chunks": 1352,
+          "reused_chunks": 0
+        },
+        "reuse": {
+          "elapsed_ms": 7285.001,
+          "index_ms": 7018,
+          "embedding_ms": 5607,
+          "vector_search_ms": 77,
+          "strategy": "hybrid",
+          "vector_store": "sqlite-vec",
+          "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+          "embedding_kind": "pretrained_local",
+          "index_cache_hit": false,
+          "indexed_chunks": 1352,
+          "embedded_chunks": 106,
+          "reused_chunks": 1246
+        },
+        "warm": {
+          "elapsed_ms": 285.925,
+          "index_ms": 12,
+          "embedding_ms": 0,
+          "vector_search_ms": 73,
+          "strategy": "hybrid",
+          "vector_store": "sqlite-vec",
+          "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+          "embedding_kind": "pretrained_local",
+          "index_cache_hit": true,
+          "indexed_chunks": 1352,
+          "embedded_chunks": 0,
+          "reused_chunks": 0
+        }
+      },
+      "same_ranked_evidence": true,
+      "comparison": {
+        "index_time_reduction": 0.912015445564415,
+        "embedding_reuse_fraction": 0.9215976331360947
+      }
+    },
+    {
+      "repository": "python-humanize/humanize",
+      "query": "round significant digits when a measurement crosses a prefix boundary",
+      "before": {
+        "sha": "2ddb5903cdc1c7e6eb6b083f4f99f73db50aecd9",
+        "archive_sha256": "7f083e211b80d51401ce683ce07c4b140411c922a3aeb8e3956da20943237343"
+      },
+      "after": {
+        "sha": "3c577d7650508d52aa2982e930b0e744c343082f",
+        "archive_sha256": "8b7a40622cfed23f81876a08c370feda9c8acefdf3911181eb363dd2400de5e4"
+      },
+      "package_versions": {
+        "sqlite-vec": "0.1.9",
+        "fastembed": "0.9.1"
+      },
+      "timing_method": "One observed query per target arm after loading both models. Both target commit indexes start empty, with only the reuse arm seeded by the prior commit. Target timings exclude archive extraction and model loading. The previous-commit build includes model loading.",
+      "order": [
+        "reuse",
+        "baseline"
+      ],
+      "previous_commit": {
+        "elapsed_ms": 7663.25,
+        "index_ms": 7621,
+        "embedding_ms": 5500,
+        "vector_search_ms": 31,
+        "strategy": "hybrid",
+        "vector_store": "sqlite-vec",
+        "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_kind": "pretrained_local",
+        "index_cache_hit": false,
+        "indexed_chunks": 78,
+        "embedded_chunks": 78,
+        "reused_chunks": 0
+      },
+      "target_commit": {
+        "baseline": {
+          "elapsed_ms": 5951.794,
+          "index_ms": 5893,
+          "embedding_ms": 5820,
+          "vector_search_ms": 43,
+          "strategy": "hybrid",
+          "vector_store": "sqlite-vec",
+          "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+          "embedding_kind": "pretrained_local",
+          "index_cache_hit": false,
+          "indexed_chunks": 77,
+          "embedded_chunks": 77,
+          "reused_chunks": 0
+        },
+        "reuse": {
+          "elapsed_ms": 2421.741,
+          "index_ms": 2382,
+          "embedding_ms": 2295,
+          "vector_search_ms": 28,
+          "strategy": "hybrid",
+          "vector_store": "sqlite-vec",
+          "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+          "embedding_kind": "pretrained_local",
+          "index_cache_hit": false,
+          "indexed_chunks": 77,
+          "embedded_chunks": 36,
+          "reused_chunks": 41
+        },
+        "warm": {
+          "elapsed_ms": 92.323,
+          "index_ms": 9,
+          "embedding_ms": 0,
+          "vector_search_ms": 58,
+          "strategy": "hybrid",
+          "vector_store": "sqlite-vec",
+          "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+          "embedding_kind": "pretrained_local",
+          "index_cache_hit": true,
+          "indexed_chunks": 77,
+          "embedded_chunks": 0,
+          "reused_chunks": 0
+        }
+      },
+      "same_ranked_evidence": true,
+      "comparison": {
+        "index_time_reduction": 0.595791617172917,
+        "embedding_reuse_fraction": 0.5324675324675324
+      }
+    }
+  ],
+  "embedding_weights_sha256": "bbd7b466f6d58e646fdc2bd5fd67b2f5e93c0b687011bd4548c420f7bd46f0c5"
+}

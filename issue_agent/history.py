@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import stat
 import statistics
 import sys
 import time
@@ -64,16 +65,39 @@ def upstream_files(root, upstream, revision):
     files = {}
     tests = {"tests/" + name for name in upstream.original_tests}
     tests.update({"tests/__init__.py", "tests/conftest.py"})
+    # These two pinned semver fixtures are Git symlinks to runnable doc examples.
+    # Replay their exact archive contents as ordinary files in the test directory.
+    fixture_sources = {}
+    if upstream.repository == "python-semver/python-semver":
+        fixture_sources = {
+            f"docs/advanced/{name}": f"tests/{name}"
+            for name in ("coerce.py", "semverwithvprefix.py") if f"tests/{name}" in tests
+        }
+    fixture_links = {path: source for source, path in fixture_sources.items()}
+    seen_links = set()
     with zipfile.ZipFile(io.BytesIO(raw)) as source:
         if source.comment.decode("ascii") != revision:
             raise AgentError("upstream archive does not declare the pinned commit")
         for entry in source.infolist():
             _, _, path = entry.filename.partition("/")
-            if entry.is_dir() or not (path.startswith(upstream.source) or path in tests):
+            if path in fixture_links:
+                target = ("../" + fixture_links[path]).encode("ascii")
+                if (path in seen_links or not stat.S_ISLNK(entry.external_attr >> 16)
+                        or entry.file_size != len(target) or source.read(entry) != target):
+                    raise AgentError("unexpected link in the pinned upstream test fixtures")
+                seen_links.add(path)
+                continue
+            if path in fixture_sources:
+                if stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG):
+                    raise AgentError("pinned upstream test fixture is not an ordinary file")
+                path = fixture_sources[path]
+            elif entry.is_dir() or not (path.startswith(upstream.source) or path in tests):
                 continue
             if not safe_path(path) or path in files or entry.file_size > MAX_REPO_BYTES:
                 raise AgentError("unsupported upstream archive entry")
             files[path] = Blob("100644", source.read(entry))
+    if seen_links != fixture_links.keys() or not seen_links <= files.keys():
+        raise AgentError("missing link or target in the pinned upstream test fixtures")
     if sum(len(blob.raw) for blob in files.values()) > MAX_REPO_BYTES:
         raise AgentError("upstream source exceeds snapshot limit")
     if revision in HUMANIZE_WHEELS:
@@ -161,7 +185,9 @@ def replay_case(case, profile, image, base, files, runner, state, mode, adaptive
         "input_tokens": sum(u.get("input_tokens") or 0 for u in usages),
         "output_tokens": sum(u.get("output_tokens") or 0 for u in usages),
         "review_ms": review_ms, "timing": trace_timing(spans), "trace_id": task["id"],
-        "state_file": str(state), "actions": [row.get("action", "patch") for row in model_rows],
+        "state_file": str(state),
+        "actions": [row.get("action") or ("invalid_proposal" if row.get("response_issue") else "patch")
+                    for row in model_rows],
     }
 
 
@@ -264,6 +290,10 @@ def compare_sessions(profile, queries, repeats):
                     response = searcher.find(profile, revision, query)
                     timings.append({**response.pop("timing"),
                                     "lookup_ms": round((time.monotonic() - started) * 1000)})
+                    # Index work varies with cache state, even when ranked evidence is identical.
+                    retrieval = response.get("retrieval", {})
+                    timings[-1].update({key: retrieval.pop(key) for key in
+                                       ("index_cache_hit", "embedded_chunks", "reused_chunks") if key in retrieval})
                     evidence.append(response)
             responses[reuse] = evidence
             trials.append({"reuse": reuse, "elapsed_ms": round((time.monotonic() - batch_started) * 1000),

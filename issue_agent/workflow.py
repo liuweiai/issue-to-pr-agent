@@ -6,11 +6,10 @@ import hmac
 import os
 import time
 import uuid
-from contextlib import nullcontext
 from dataclasses import asdict
 
-from . import reproduction
-from .adapters import DeepSeekPlanner, GitHub, GitHubPublisher, issue_data, render_diff, validate_plan
+from . import graph_runtime, reproduction
+from .adapters import DeepSeekPlanner, DeepSeekProposalError, GitHub, GitHubPublisher, issue_data, render_diff, validate_plan
 from .context import source_excerpt
 from .control import ControlPolicy, ControlStop, ToolError, ToolResult, queue_wait_ms, tool_error
 from .core import AgentError, PolicyError, Repository, archive, digest
@@ -94,7 +93,7 @@ class Workflow:
 
     def checked(self, task_id):
         task = self.store.get(task_id)
-        if task["profile"] != self.profile.binding():
+        if task["profile"] != self.profile.binding(include_retrieval="retrieval_mode" in task["profile"]):
             raise AgentError("task belongs to a different configuration")
         if task["planner"] != self.planner.name or task["runner"] != self.runner.name:
             raise AgentError("task requires its original planner and sandbox backend")
@@ -129,6 +128,9 @@ class Workflow:
         try:
             value = operation()
             error = application_error(value) if application_error else None
+        except DeepSeekProposalError as exc:
+            value = {"usage": exc.usage, "response_issue": exc.response_issue}
+            error = tool_error(exc)
         except Exception as exc:
             value = None
             error = tool_error(exc)
@@ -187,9 +189,7 @@ class Workflow:
                         self.store.save(task, "queue", {"wait_ms": queue_wait_ms(task["created"])})
                     if task["status"] == "intake":
                         self.intake(task)
-                    self.run_to_review(task)
-                elif task["status"] in {"approved", "publishing"}:
-                    self.publish(task)
+                graph_runtime.advance(self, task, allow_publish=True)
             except ControlStop:
                 return task
             except (AgentError, OSError) as exc:
@@ -198,7 +198,7 @@ class Workflow:
                 raise AgentError(f"task {task_id}: {message}") from exc
             return task
 
-    def run_to_review(self, task):
+    def prepare(self, task):
         start = time.monotonic()
         files = self.require(task, "git_snapshot", {"base_sha": task["base_sha"]},
                              lambda: self.repo.snapshot(task["base_sha"]))
@@ -216,16 +216,7 @@ class Workflow:
             if baseline["verdict"] != "mismatch":
                 self.breaker(task, "IssueNotReproduced" if baseline["verdict"] == "matched"
                              else "IssueCheckUnavailable")
-        scope = getattr(self.searcher, "scope", None)
-        with scope(self.profile, task["base_sha"]) if scope else nullcontext():
-            while task["status"] in ACTIVE:
-                start = time.monotonic()
-                if task["status"] == "submitted":
-                    self.locate(task, files, start)
-                elif task["status"] == "located":
-                    self.patch(task, files, start)
-                else:
-                    self.test(task, files, start)
+        return files
 
     def locate(self, task, files, start):
         issue = task["issue"]
@@ -276,6 +267,7 @@ class Workflow:
         self.record(task, "locate", {"attempt": task["attempts"] + 1, "paths": paths,
                                      "editable": task["allowed"], "matches": source_hits,
                                      "focused": bool(focused), "timing": hits.get("timing"),
+                                     "retrieval": hits.get("retrieval"),
                                      "transport": self.searcher.name, "base_sha": task["base_sha"],
                                      "context_ranges": ranges, "context_strategy": strategy}, start)
         if not task["allowed"]:
@@ -311,6 +303,8 @@ class Workflow:
             propose,
         )
         if result.error:
+            if result.value is not None:
+                self.record(task, "model", {"attempt": attempt, **result.value, **result.error.packet()}, start)
             self.defer_or_stop(task, "model", result.error)
             self.reflect(task, result.error)
             return
@@ -481,6 +475,7 @@ class Workflow:
             else:
                 task["status"] = "approved"
             self.record(task, "review", audit, start)
+            graph_runtime.advance(self, task, allow_publish=False)
             return task
 
     def publish(self, task):

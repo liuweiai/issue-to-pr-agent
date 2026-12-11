@@ -20,6 +20,13 @@ class APIError(AgentError):
         super().__init__(f"{service} returned HTTP {status}")
 
 
+class DeepSeekProposalError(AgentError):
+    def __init__(self, usage, response_issue):
+        super().__init__("DeepSeek did not return a complete JSON proposal")
+        self.usage = usage
+        self.response_issue = response_issue
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -111,14 +118,7 @@ class DeepSeekPlanner:
         )
         if not isinstance(reply, dict):
             raise AgentError("DeepSeek returned an unexpected response")
-        try:
-            choice = reply["choices"][0]
-            if choice["finish_reason"] != "stop":
-                raise ValueError("incomplete answer")
-            plan = json.loads(choice["message"]["content"])
-        except (KeyError, IndexError, TypeError, ValueError, RecursionError) as exc:
-            raise AgentError("DeepSeek did not return a complete JSON proposal") from exc
-        usage = reply.get("usage") or {}
+        usage = reply["usage"] if isinstance(reply.get("usage"), dict) else {}
         input_tokens = usage.get("prompt_tokens")
         output_tokens = usage.get("completion_tokens")
         cost = None
@@ -128,12 +128,19 @@ class DeepSeekPlanner:
             cost = (
                 input_tokens * profile.input_usd_per_million + output_tokens * profile.output_usd_per_million
             ) / 1_000_000
-        reflection = plan.pop("reflection", None) if isinstance(plan, dict) else None
-        return plan, {
+        accounting = {
             "provider": self.name, "model": reply.get("model", profile.model),
             "input_tokens": input_tokens, "output_tokens": output_tokens, "cost_usd_estimate": cost,
-            "reflection": reflection[:1000] if isinstance(reflection, str) else None,
         }
+        try:
+            choice = reply["choices"][0]
+            if choice["finish_reason"] != "stop":
+                raise DeepSeekProposalError(accounting, "incomplete_completion")
+            plan = json.loads(choice["message"]["content"])
+        except (KeyError, IndexError, TypeError, ValueError, RecursionError) as exc:
+            raise DeepSeekProposalError(accounting, "invalid_json") from exc
+        reflection = plan.pop("reflection", None) if isinstance(plan, dict) else None
+        return plan, {**accounting, "reflection": reflection[:1000] if isinstance(reflection, str) else None}
 
 
 def render_diff(files, changes):

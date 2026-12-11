@@ -63,6 +63,9 @@ class Profile:
     model: str = "deepseek-flash"
     input_usd_per_million: float | None = None
     output_usd_per_million: float | None = None
+    retrieval_mode: str = "hybrid"
+    embedding_model: str = "hash"
+    model_cache: Path | None = None
 
     def __post_init__(self):
         if self.github and not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", self.github):
@@ -79,6 +82,13 @@ class Profile:
             raise PolicyError("test_timeout must be 1–180 seconds")
         if not re.fullmatch(r"[a-z0-9][a-z0-9._:/-]{0,199}", self.image):
             raise PolicyError("invalid sandbox image name")
+        if self.retrieval_mode not in {"hybrid", "lexical"}:
+            raise PolicyError("retrieval_mode must be hybrid or lexical")
+        if self.embedding_model != "hash":
+            if not re.fullmatch(r"fastembed:[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+", self.embedding_model):
+                raise PolicyError("embedding_model must be hash or fastembed:OWNER/MODEL")
+            if self.model_cache is None:
+                raise PolicyError("configure model_cache for local FastEmbed inference")
         for price in (self.input_usd_per_million, self.output_usd_per_million):
             if price is not None and (
                 type(price) not in (int, float) or not 0 <= price < 10000
@@ -91,18 +101,23 @@ class Profile:
             data = tomllib.load(handle)["agent"]
         data["repo"] = (path.parent / data["repo"]).resolve()
         data["state"] = (path.parent / data.get("state", ".state/live.sqlite3")).resolve()
+        if "model_cache" in data:
+            data["model_cache"] = (path.parent / data["model_cache"]).resolve()
         if "editable" in data:
             data["editable"] = tuple(data["editable"])
         return cls(**data)
 
-    def binding(self):
-        return {
+    def binding(self, *, include_retrieval=True):
+        binding = {
             "repo": str(self.repo.resolve()), "github": self.github.casefold(),
             "base": self.base, "editable": list(self.editable), "tests": self.tests,
             "image": self.image, "test_timeout": self.test_timeout, "model": self.model,
             "input_usd_per_million": self.input_usd_per_million,
             "output_usd_per_million": self.output_usd_per_million,
         }
+        if include_retrieval:
+            binding.update(retrieval_mode=self.retrieval_mode, embedding_model=self.embedding_model)
+        return binding
 
     def writable(self, path: str) -> bool:
         parts = path.casefold().split("/")
@@ -294,3 +309,11 @@ def search(files: dict[str, Blob], query: str, limit: int = 6) -> list[dict]:
         {"path": path, "score": score, "matches": matches}
         for score, path, matches in sorted(candidates, key=lambda item: (-item[0], item[1]))[:limit]
     ]
+
+
+def keyword_search(source, tests, query, limit=6, *, test_limit=3):
+    """Score each scope once, retaining the same ordering for the global shortlist."""
+    source_hits = search(source, query, limit)
+    test_hits = search(tests, query, limit)
+    combined = sorted(source_hits + test_hits, key=lambda hit: (-hit["score"], hit["path"]))
+    return {"results": combined[:limit], "source": source_hits, "tests": test_hits[:test_limit]}

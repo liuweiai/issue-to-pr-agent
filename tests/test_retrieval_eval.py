@@ -1,0 +1,196 @@
+import json
+import sys
+import zipfile
+from copy import deepcopy
+
+import pytest
+
+from issue_agent import retrieval_eval
+from issue_agent.core import Blob
+from issue_agent.history_cases import HistoricalCase, Upstream
+
+
+SOURCE = b"def wrong():\n    return 0\n\ndef actual_target():\n    return 1\n"
+PATH = "src/example/normalize.py"
+QUERY = "Keep parenthesized groups\nAn empty group is invalid.\n"
+UPSTREAM = Upstream("example/package", "a" * 40, "b" * 40, "src/example/", ("test_groups.py",))
+CASE = HistoricalCase("empty-group", UPSTREAM, 4, "Keep parenthesized groups", "An empty group is invalid.",
+                      (PATH,), "hidden oracle", ((PATH, "actual_target"),))
+
+
+@pytest.fixture
+def history(tmp_path, monkeypatch):
+    monkeypatch.setattr(retrieval_eval, "HOLDOUT", (CASE,))
+    return tmp_path
+
+
+def write_archive(root, *, revision=UPSTREAM.before):
+    directory = root / "archives"
+    directory.mkdir()
+    path = directory / f"{UPSTREAM.before}.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.comment = revision.encode()
+        archive.writestr("example/" + PATH, SOURCE)
+        archive.writestr("example/tests/test_groups.py", "def test_groups(): pass")
+        archive.writestr("example/tests/test_unselected.py", "ignored")
+        archive.writestr("example/docs/target.py", "ignored")
+    return path
+
+
+class Hybrid:
+    def __init__(self):
+        self.calls = 0
+
+    def find(self, repo, revision, source, tests, query, limit):
+        self.calls += 1
+        assert revision == UPSTREAM.before
+        assert source == {PATH: Blob("100644", SOURCE)}
+        assert list(tests) == ["tests/test_groups.py"]
+        assert query == QUERY
+        assert limit == 3
+        hit = {"path": PATH, "score": 1, "matches": [{"line": 4, "text": "def actual_target():"}]}
+        return {"results": [hit], "source": [hit], "tests": [],
+                "retrieval": {"strategy": "hybrid", "embedding_model": "test-hash",
+                              "index_cache_hit": self.calls > 1}}
+
+
+def test_evaluates_pinned_snapshot_without_query_labels(history):
+    write_archive(history)
+    hybrid = Hybrid()
+    report = retrieval_eval.evaluate(history, hybrid, split="holdout", limit=3, repeats=2)
+    assert hybrid.calls == 2
+    assert report["evaluated"] == 1
+    assert report["missing_snapshots"] == 0
+    row, = report["cases"]
+    assert (row["case"], row["corpus"], row["base_sha"], row["query"]) == (
+        CASE.name, "holdout", UPSTREAM.before, QUERY)
+    assert len(row["archive_sha256"]) == 64
+    assert row["targets"] == {"files": [PATH], "functions": [{"path": PATH, "function": "actual_target"}]}
+    trial = row["modes"]["hybrid"]
+    assert trial["file_hits"] == trial["function_anchor_hits"] == 1
+    assert len(trial["query_ms"]) == 2
+    assert trial["query_ms"][0] >= 0
+    assert trial["retrieval"]["index_cache_hit"]
+    assert trial["index_cache_hits"] == [False, True]
+    assert report["summary"]["holdout"]["hybrid"]["function_anchor_recall_at_k"] == 1
+    assert report["summary"]["holdout"]["hybrid"]["cache_hit_queries"] == 1
+    assert "keyword" in row["modes"]
+
+
+def test_function_anchor_requires_a_match_inside_its_definition():
+    files = {PATH: Blob("100644", SOURCE)}
+    ranked = [{"path": PATH, "matches": [{"line": 2, "text": "return 0"}]}]
+    scores = retrieval_eval.score(CASE, files, ranked, limit=3)
+    assert scores["file_hits"] == 1
+    assert scores["function_anchor_hits"] == 0
+
+
+def test_offline_missing_snapshot_is_reported_without_retrieval(history):
+    hybrid = Hybrid()
+    report = retrieval_eval.evaluate(history, hybrid, split="holdout")
+    assert report["evaluated"] == 0
+    assert report["missing_snapshots"] == 1
+    assert report["summary"] == {}
+    assert report["cases"][0]["status"] == "missing_snapshot"
+    assert UPSTREAM.before in report["cases"][0]["reason"]
+    assert hybrid.calls == 0
+
+
+def test_rejects_local_archive_with_a_different_pinned_revision(history):
+    write_archive(history, revision=UPSTREAM.fixed)
+    with pytest.raises(retrieval_eval.AgentError, match="pinned commit"):
+        retrieval_eval.evaluate(history, Hybrid(), split="holdout")
+
+
+@pytest.fixture
+def baseline(history):
+    write_archive(history)
+    report = retrieval_eval.evaluate(history, Hybrid(), split="holdout", repeats=1)
+    # The control also hit the target file. Each arm protects its own prior matches.
+    report["cases"][0]["modes"]["keyword"]["matched_files"] = [PATH]
+    return report
+
+
+def test_baseline_gate_uses_case_targets_in_both_arms(baseline):
+    candidate = deepcopy(baseline)
+    case = candidate["cases"][0]
+    case["modes"]["keyword"]["matched_files"].clear()
+    case["modes"]["hybrid"]["matched_functions"].clear()
+    result = retrieval_eval.compare_baseline(candidate, baseline)
+    assert result["status"] == "regressed"
+    assert result["failed_cases"] == [CASE.name]
+    assert result["regressions"] == [
+        {"case": CASE.name, "mode": "keyword", "lost_files": [PATH], "lost_functions": []},
+        {"case": CASE.name, "mode": "hybrid", "lost_files": [],
+         "lost_functions": [{"path": PATH, "function": "actual_target"}]},
+    ]
+
+
+def test_baseline_gate_ignores_latency_and_repeat_count(baseline):
+    candidate = deepcopy(baseline)
+    candidate["repeats"] = 2
+    candidate["cases"][0]["modes"]["hybrid"]["query_ms"] = [10000, 20000]
+    candidate["cases"][0]["modes"]["hybrid"]["retrieval"]["index_cache_hit"] = True
+    result = retrieval_eval.compare_baseline(candidate, baseline)
+    assert result["status"] == "passed"
+    assert result["failed_cases"] == []
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("query", "a different evaluation input"), ("base_sha", "b" * 40), ("archive_sha256", "c" * 64),
+    ("targets", {"files": [], "functions": []}),
+])
+def test_baseline_gate_rejects_changed_case_inputs(baseline, field, value):
+    candidate = deepcopy(baseline)
+    candidate["cases"][0][field] = value
+    result = retrieval_eval.compare_baseline(candidate, baseline)
+    assert result["status"] == "incomparable"
+    assert result["failed_cases"] == [CASE.name]
+    assert field in result["incompatible"][0]["fields"]
+
+
+def test_baseline_gate_requires_the_same_case_ids(baseline):
+    candidate = deepcopy(baseline)
+    candidate["cases"][0]["case"] = "different-case"
+    result = retrieval_eval.compare_baseline(candidate, baseline)
+    assert result["status"] == "incomparable"
+    assert result["failed_cases"] == sorted([CASE.name, "different-case"])
+    assert result["incompatible"] == [
+        {"fields": ["cases"], "missing_cases": [CASE.name], "unexpected_cases": ["different-case"]},
+    ]
+
+
+def test_baseline_gate_rejects_incompatible_schema_cutoff_and_model(baseline):
+    candidate = deepcopy(baseline)
+    candidate.update(schema_version=2, top_k=5)
+    result = retrieval_eval.compare_baseline(candidate, baseline)
+    assert result["status"] == "incomparable"
+    assert set(result["incompatible"][0]["fields"]) == {"schema_version", "top_k"}
+
+    candidate = deepcopy(baseline)
+    candidate["cases"][0]["modes"]["hybrid"]["retrieval"]["embedding_model"] = "other-model"
+    result = retrieval_eval.compare_baseline(candidate, baseline)
+    assert result["status"] == "incomparable"
+    assert result["failed_cases"] == [CASE.name]
+    assert "hybrid.retrieval" in result["incompatible"][0]["fields"]
+
+
+@pytest.mark.parametrize("missing_snapshot", [True, False])
+def test_baseline_cli_fails_and_writes_report(history, baseline, monkeypatch, missing_snapshot):
+    prior = history / "baseline.json"
+    prior.write_text(json.dumps(baseline), encoding="utf-8")
+    output = history / "candidate.json"
+    root = history / "empty" if missing_snapshot else history
+    monkeypatch.setattr(sys, "argv", [
+        "retrieval_eval", "--history-root", str(root), "--split", "holdout",
+        "--baseline", str(prior), "--report", str(output), "--repeats", "1",
+    ])
+    if not missing_snapshot:
+        candidate = deepcopy(baseline)
+        candidate["cases"][0]["modes"]["hybrid"]["matched_functions"].clear()
+        monkeypatch.setattr(retrieval_eval, "evaluate", lambda *a, **kw: candidate)
+    assert retrieval_eval.main() == 1
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["baseline"]["status"] == ("incomparable" if missing_snapshot else "regressed")
+    assert report["baseline"]["failed_cases"] == [CASE.name]
+    assert report["missing_snapshots"] == int(missing_snapshot)

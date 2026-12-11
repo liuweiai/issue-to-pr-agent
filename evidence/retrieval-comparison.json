@@ -1,0 +1,1133 @@
+{
+  "schema_version": 1,
+  "split": "all",
+  "top_k": 3,
+  "repeats": 3,
+  "method": {
+    "query": "Historical Issue title and body, with source targets and oracle excluded.",
+    "recall": "Micro-average across independently labeled targets in the top-k source results.",
+    "function_anchor": "At least one returned line is inside the labeled AST function definition.",
+    "query_ms": "Wall time per direct retrieval call, including vector index construction on cache misses. Includes query embedding; excludes archive loading, MCP transport, repair LLM calls and tests.",
+    "p95": "Nearest-rank 95th percentile across repeated query timings.",
+    "response_bytes": "Canonical JSON size of results, source and tests lists, excluding metadata."
+  },
+  "evaluated": 10,
+  "missing_snapshots": 0,
+  "cases": [
+    {
+      "case": "multi-iterable-set",
+      "corpus": "dev",
+      "reference": "https://github.com/mahmoud/boltons/pull/474",
+      "repository": "mahmoud/boltons",
+      "base_sha": "1d525271754ed7aea7f2347ed16ddbcedb1097a3",
+      "query": "Updating an ordered set stores the input collections\nWhen updating an insertion-ordered set with multiple collections in one call, the result should append the individual new values in input order, ignoring duplicates across collections.\n",
+      "targets": {
+        "files": [
+          "boltons/setutils.py"
+        ],
+        "functions": [
+          {
+            "path": "boltons/setutils.py",
+            "function": "IndexedSet.update"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "b1851497809a323ffede2e33bca1b64b2826b47c78e2b3bca6d0abfce28b0b6f",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "boltons/cacheutils.py",
+            "boltons/dictutils.py",
+            "boltons/tableutils.py"
+          ],
+          "matched_files": [],
+          "matched_functions": [],
+          "file_hits": 0,
+          "function_anchor_hits": 0,
+          "query_ms": [
+            140.448,
+            123.583,
+            134.814
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3349,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "boltons/dictutils.py",
+            "boltons/urlutils.py",
+            "boltons/tableutils.py"
+          ],
+          "matched_files": [],
+          "matched_functions": [],
+          "file_hits": 0,
+          "function_anchor_hits": 0,
+          "query_ms": [
+            1008.527,
+            165.512,
+            204.659
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 813,
+              "vector_search_ms": 59
+            },
+            {
+              "index_ms": 4,
+              "vector_search_ms": 55
+            },
+            {
+              "index_ms": 5,
+              "vector_search_ms": 59
+            }
+          ],
+          "response_bytes": 3305,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 1321
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "unicode-line-boundaries",
+      "corpus": "dev",
+      "reference": "https://github.com/mahmoud/boltons/pull/475",
+      "repository": "mahmoud/boltons",
+      "base_sha": "1d525271754ed7aea7f2347ed16ddbcedb1097a3",
+      "query": "Date labels are split at ordinary spaces before 28 and 29\nFormatting text with an indent splits labels containing dates such as February 28. The actual Unicode line separator and paragraph separator should start a new line, while date labels should stay intact.\n",
+      "targets": {
+        "files": [
+          "boltons/strutils.py"
+        ],
+        "functions": [
+          {
+            "path": "boltons/strutils.py",
+            "function": "iter_splitlines"
+          },
+          {
+            "path": "boltons/strutils.py",
+            "function": "indent"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "b1851497809a323ffede2e33bca1b64b2826b47c78e2b3bca6d0abfce28b0b6f",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "boltons/strutils.py",
+            "boltons/cacheutils.py",
+            "boltons/urlutils.py"
+          ],
+          "matched_files": [
+            "boltons/strutils.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "boltons/strutils.py",
+              "function": "indent"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "query_ms": [
+            158.054,
+            114.016,
+            115.17
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3680,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "boltons/strutils.py",
+            "boltons/tbutils.py",
+            "boltons/iterutils.py"
+          ],
+          "matched_files": [
+            "boltons/strutils.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "boltons/strutils.py",
+              "function": "indent"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "query_ms": [
+            191.716,
+            198.199,
+            186.377
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 4,
+              "vector_search_ms": 54
+            },
+            {
+              "index_ms": 5,
+              "vector_search_ms": 57
+            },
+            {
+              "index_ms": 4,
+              "vector_search_ms": 59
+            }
+          ],
+          "response_bytes": 3957,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 1321
+          },
+          "index_cache_hits": [
+            true,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "multimap-generator",
+      "corpus": "dev",
+      "reference": "https://github.com/mahmoud/boltons/pull/458",
+      "repository": "mahmoud/boltons",
+      "base_sha": "1d525271754ed7aea7f2347ed16ddbcedb1097a3",
+      "query": "A generator loses its values when adding multiple values under one key\nThis affects both the ordered multi-value mapping and its URL query parameter mapping. Adding a one-shot iterable should keep its values and order. An empty iterator should not introduce a key.\n",
+      "targets": {
+        "files": [
+          "boltons/dictutils.py",
+          "boltons/urlutils.py"
+        ],
+        "functions": [
+          {
+            "path": "boltons/dictutils.py",
+            "function": "OrderedMultiDict.addlist"
+          },
+          {
+            "path": "boltons/urlutils.py",
+            "function": "OrderedMultiDict.addlist"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "b1851497809a323ffede2e33bca1b64b2826b47c78e2b3bca6d0abfce28b0b6f",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "boltons/urlutils.py",
+            "boltons/cacheutils.py",
+            "boltons/dictutils.py"
+          ],
+          "matched_files": [
+            "boltons/dictutils.py",
+            "boltons/urlutils.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 2,
+          "function_anchor_hits": 0,
+          "query_ms": [
+            120.408,
+            125.743,
+            127.724
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3451,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "boltons/urlutils.py",
+            "boltons/dictutils.py",
+            "boltons/cacheutils.py"
+          ],
+          "matched_files": [
+            "boltons/dictutils.py",
+            "boltons/urlutils.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 2,
+          "function_anchor_hits": 0,
+          "query_ms": [
+            174.501,
+            190.244,
+            187.954
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 4,
+              "vector_search_ms": 53
+            },
+            {
+              "index_ms": 4,
+              "vector_search_ms": 50
+            },
+            {
+              "index_ms": 5,
+              "vector_search_ms": 56
+            }
+          ],
+          "response_bytes": 3357,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 1321
+          },
+          "index_cache_hits": [
+            true,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "empty-record-names",
+      "corpus": "dev",
+      "reference": "https://github.com/mahmoud/boltons/pull/462",
+      "repository": "mahmoud/boltons",
+      "base_sha": "1d525271754ed7aea7f2347ed16ddbcedb1097a3",
+      "query": "An empty identifier crashes the record class factory\nCreating a tuple-style or list-style record type with an empty type name or empty field name should report ValueError, as it does for other invalid names.\n",
+      "targets": {
+        "files": [
+          "boltons/namedutils.py"
+        ],
+        "functions": [
+          {
+            "path": "boltons/namedutils.py",
+            "function": "namedlist"
+          },
+          {
+            "path": "boltons/namedutils.py",
+            "function": "namedtuple"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "b1851497809a323ffede2e33bca1b64b2826b47c78e2b3bca6d0abfce28b0b6f",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "boltons/tableutils.py",
+            "boltons/listutils.py",
+            "boltons/formatutils.py"
+          ],
+          "matched_files": [],
+          "matched_functions": [],
+          "file_hits": 0,
+          "function_anchor_hits": 0,
+          "query_ms": [
+            141.677,
+            107.611,
+            106.198
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3127,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "boltons/strutils.py",
+            "boltons/formatutils.py",
+            "boltons/namedutils.py"
+          ],
+          "matched_files": [
+            "boltons/namedutils.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "boltons/namedutils.py",
+              "function": "namedlist"
+            },
+            {
+              "path": "boltons/namedutils.py",
+              "function": "namedtuple"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 2,
+          "query_ms": [
+            178.956,
+            176.616,
+            175.602
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 5,
+              "vector_search_ms": 54
+            },
+            {
+              "index_ms": 5,
+              "vector_search_ms": 57
+            },
+            {
+              "index_ms": 4,
+              "vector_search_ms": 50
+            }
+          ],
+          "response_bytes": 3621,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 1321
+          },
+          "index_cache_hits": [
+            true,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "file-size-rollover",
+      "corpus": "dev",
+      "reference": "https://github.com/python-humanize/humanize/pull/329",
+      "repository": "python-humanize/humanize",
+      "base_sha": "2ddb5903cdc1c7e6eb6b083f4f99f73db50aecd9",
+      "query": "File-size formatting shows 1000 of one unit instead of the next unit\nWhen a value just below a unit boundary rounds to 1000 at the requested display precision, use the next available unit, preserving the caller's output precision.\n",
+      "targets": {
+        "files": [
+          "src/humanize/filesize.py"
+        ],
+        "functions": [
+          {
+            "path": "src/humanize/filesize.py",
+            "function": "naturalsize"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "7f083e211b80d51401ce683ce07c4b140411c922a3aeb8e3956da20943237343",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/humanize/time.py",
+            "src/humanize/number.py",
+            "src/humanize/i18n.py"
+          ],
+          "matched_files": [],
+          "matched_functions": [],
+          "file_hits": 0,
+          "function_anchor_hits": 0,
+          "query_ms": [
+            8.947,
+            10.011,
+            8.833
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3474,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/humanize/time.py",
+            "src/humanize/number.py",
+            "src/humanize/i18n.py"
+          ],
+          "matched_files": [],
+          "matched_functions": [],
+          "file_hits": 0,
+          "function_anchor_hits": 0,
+          "query_ms": [
+            117.344,
+            43.076,
+            49.195
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 79,
+              "vector_search_ms": 29
+            },
+            {
+              "index_ms": 4,
+              "vector_search_ms": 29
+            },
+            {
+              "index_ms": 4,
+              "vector_search_ms": 32
+            }
+          ],
+          "response_bytes": 3428,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 78
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "si-prefix-rollover",
+      "corpus": "dev",
+      "reference": "https://github.com/python-humanize/humanize/pull/328",
+      "repository": "python-humanize/humanize",
+      "base_sha": "2ddb5903cdc1c7e6eb6b083f4f99f73db50aecd9",
+      "query": "An electrical measurement becomes 1000 V after rounding\nFormatting a numeric measurement with SI prefixes should carry to the next prefix when the display value rounds to a thousand, preserving the requested number of significant digits.\n",
+      "targets": {
+        "files": [
+          "src/humanize/number.py"
+        ],
+        "functions": [
+          {
+            "path": "src/humanize/number.py",
+            "function": "metric"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "7f083e211b80d51401ce683ce07c4b140411c922a3aeb8e3956da20943237343",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/humanize/number.py",
+            "src/humanize/time.py",
+            "src/humanize/filesize.py"
+          ],
+          "matched_files": [
+            "src/humanize/number.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/humanize/number.py",
+              "function": "metric"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "query_ms": [
+            12.557,
+            9.308,
+            9.516
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3491,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/humanize/number.py",
+            "src/humanize/time.py",
+            "src/humanize/i18n.py"
+          ],
+          "matched_files": [
+            "src/humanize/number.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/humanize/number.py",
+              "function": "metric"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "query_ms": [
+            45.784,
+            40.037,
+            41.961
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 6,
+              "vector_search_ms": 31
+            },
+            {
+              "index_ms": 5,
+              "vector_search_ms": 25
+            },
+            {
+              "index_ms": 6,
+              "vector_search_ms": 26
+            }
+          ],
+          "response_bytes": 3497,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 78
+          },
+          "index_cache_hits": [
+            true,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "negative-mixed-number",
+      "corpus": "dev",
+      "reference": "https://github.com/python-humanize/humanize/pull/320",
+      "repository": "python-humanize/humanize",
+      "base_sha": "2ddb5903cdc1c7e6eb6b083f4f99f73db50aecd9",
+      "query": "Formatting a negative mixed fraction produces two minus signs\nA negative number such as negative one and a half should show the sign once, at the start. A negative proper fraction should still display its negative sign.\n",
+      "targets": {
+        "files": [
+          "src/humanize/number.py"
+        ],
+        "functions": [
+          {
+            "path": "src/humanize/number.py",
+            "function": "fractional"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "7f083e211b80d51401ce683ce07c4b140411c922a3aeb8e3956da20943237343",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/humanize/number.py",
+            "src/humanize/time.py",
+            "src/humanize/lists.py"
+          ],
+          "matched_files": [
+            "src/humanize/number.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 1,
+          "function_anchor_hits": 0,
+          "query_ms": [
+            8.653,
+            10.933,
+            10.746
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3708,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/humanize/number.py",
+            "src/humanize/time.py",
+            "src/humanize/lists.py"
+          ],
+          "matched_files": [
+            "src/humanize/number.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/humanize/number.py",
+              "function": "fractional"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "query_ms": [
+            50.487,
+            40.03,
+            42.211
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 5,
+              "vector_search_ms": 35
+            },
+            {
+              "index_ms": 4,
+              "vector_search_ms": 26
+            },
+            {
+              "index_ms": 5,
+              "vector_search_ms": 26
+            }
+          ],
+          "response_bytes": 3631,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 78
+          },
+          "index_cache_hits": [
+            true,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "empty-human-list",
+      "corpus": "dev",
+      "reference": "https://github.com/python-humanize/humanize/pull/318",
+      "repository": "python-humanize/humanize",
+      "base_sha": "2ddb5903cdc1c7e6eb6b083f4f99f73db50aecd9",
+      "query": "An empty sequence crashes the human-readable list formatter\nFormatting a list for display should return an empty string for an empty input. Nonempty lists should retain the existing separator and conjunction behavior.\n",
+      "targets": {
+        "files": [
+          "src/humanize/lists.py"
+        ],
+        "functions": [
+          {
+            "path": "src/humanize/lists.py",
+            "function": "natural_list"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "7f083e211b80d51401ce683ce07c4b140411c922a3aeb8e3956da20943237343",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/humanize/lists.py",
+            "src/humanize/i18n.py",
+            "src/humanize/time.py"
+          ],
+          "matched_files": [
+            "src/humanize/lists.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/humanize/lists.py",
+              "function": "natural_list"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "query_ms": [
+            9.912,
+            8.862,
+            8.524
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3946,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/humanize/lists.py",
+            "src/humanize/i18n.py",
+            "src/humanize/number.py"
+          ],
+          "matched_files": [
+            "src/humanize/lists.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/humanize/lists.py",
+              "function": "natural_list"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "query_ms": [
+            39.84,
+            36.626,
+            43.411
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 5,
+              "vector_search_ms": 25
+            },
+            {
+              "index_ms": 4,
+              "vector_search_ms": 24
+            },
+            {
+              "index_ms": 5,
+              "vector_search_ms": 27
+            }
+          ],
+          "response_bytes": 4199,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 78
+          },
+          "index_cache_hits": [
+            true,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "empty-license-operand",
+      "corpus": "holdout",
+      "reference": "https://github.com/pypa/packaging/pull/879",
+      "repository": "pypa/packaging",
+      "base_sha": "f58537628042c7f29780b9d33f31597e7fc9d664",
+      "query": "An empty group is treated as a valid license operand\nA metadata license expression with an empty parenthesized operand is invalid and must raise the same validation error as an unknown license. A complete grouped expression should still normalize.\n",
+      "targets": {
+        "files": [
+          "src/packaging/licenses/__init__.py"
+        ],
+        "functions": [
+          {
+            "path": "src/packaging/licenses/__init__.py",
+            "function": "canonicalize_license_expression"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "32ba35f53465c0d161674022c9a30bd592baec55b8be0e8151a7681f5fce576a",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/packaging/metadata.py",
+            "src/packaging/licenses/__init__.py",
+            "src/packaging/markers.py"
+          ],
+          "matched_files": [
+            "src/packaging/licenses/__init__.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/packaging/licenses/__init__.py",
+              "function": "canonicalize_license_expression"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "query_ms": [
+            41.573,
+            56.572,
+            41.762
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3254,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/packaging/metadata.py",
+            "src/packaging/utils.py",
+            "src/packaging/licenses/__init__.py"
+          ],
+          "matched_files": [
+            "src/packaging/licenses/__init__.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/packaging/licenses/__init__.py",
+              "function": "canonicalize_license_expression"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "query_ms": [
+            282.601,
+            65.269,
+            78.236
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 219,
+              "vector_search_ms": 27
+            },
+            {
+              "index_ms": 4,
+              "vector_search_ms": 26
+            },
+            {
+              "index_ms": 5,
+              "vector_search_ms": 33
+            }
+          ],
+          "response_bytes": 3279,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 374
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "nested-license-groups",
+      "corpus": "holdout",
+      "reference": "https://github.com/pypa/packaging/pull/931",
+      "repository": "pypa/packaging",
+      "base_sha": "f58537628042c7f29780b9d33f31597e7fc9d664",
+      "query": "Nested groups fail license metadata normalization\nAn expression can contain nested parentheses around a single identifier or a complete expression. Accept those groups, keep the parentheses and normalize whitespace and SPDX identifier casing.\n",
+      "targets": {
+        "files": [
+          "src/packaging/licenses/__init__.py"
+        ],
+        "functions": [
+          {
+            "path": "src/packaging/licenses/__init__.py",
+            "function": "canonicalize_license_expression"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "32ba35f53465c0d161674022c9a30bd592baec55b8be0e8151a7681f5fce576a",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/packaging/metadata.py",
+            "src/packaging/licenses/__init__.py",
+            "src/packaging/markers.py"
+          ],
+          "matched_files": [
+            "src/packaging/licenses/__init__.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/packaging/licenses/__init__.py",
+              "function": "canonicalize_license_expression"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "query_ms": [
+            38.236,
+            33.858,
+            35.582
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3751,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/packaging/licenses/__init__.py",
+            "src/packaging/metadata.py",
+            "src/packaging/tags.py"
+          ],
+          "matched_files": [
+            "src/packaging/licenses/__init__.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/packaging/licenses/__init__.py",
+              "function": "canonicalize_license_expression"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "query_ms": [
+            92.089,
+            78.531,
+            75.676
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 5,
+              "vector_search_ms": 30
+            },
+            {
+              "index_ms": 5,
+              "vector_search_ms": 37
+            },
+            {
+              "index_ms": 4,
+              "vector_search_ms": 27
+            }
+          ],
+          "response_bytes": 3937,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 374
+          },
+          "index_cache_hits": [
+            true,
+            true,
+            true
+          ]
+        }
+      }
+    }
+  ],
+  "summary": {
+    "all": {
+      "keyword": {
+        "cases": 10,
+        "target_files": 11,
+        "file_hits": 8,
+        "target_functions": 13,
+        "function_anchor_hits": 5,
+        "file_recall_at_k": 0.7272727272727273,
+        "function_anchor_recall_at_k": 0.38461538461538464,
+        "median_query_ms": 39.9045,
+        "p95_query_ms": 141.677,
+        "mean_response_bytes": 3523
+      },
+      "hybrid": {
+        "cases": 10,
+        "target_files": 11,
+        "file_hits": 9,
+        "target_functions": 13,
+        "function_anchor_hits": 8,
+        "file_recall_at_k": 0.8181818181818182,
+        "function_anchor_recall_at_k": 0.6153846153846154,
+        "median_query_ms": 85.31,
+        "p95_query_ms": 282.601,
+        "mean_response_bytes": 3621,
+        "cache_hit_queries": 27,
+        "p95_cache_hit_query_ms": 198.199
+      }
+    },
+    "dev": {
+      "keyword": {
+        "cases": 8,
+        "target_files": 9,
+        "file_hits": 6,
+        "target_functions": 11,
+        "function_anchor_hits": 3,
+        "file_recall_at_k": 0.6666666666666666,
+        "function_anchor_recall_at_k": 0.2727272727272727,
+        "median_query_ms": 59.3775,
+        "p95_query_ms": 141.677,
+        "mean_response_bytes": 3528
+      },
+      "hybrid": {
+        "cases": 8,
+        "target_files": 9,
+        "file_hits": 7,
+        "target_functions": 11,
+        "function_anchor_hits": 6,
+        "file_recall_at_k": 0.7777777777777778,
+        "function_anchor_recall_at_k": 0.5454545454545454,
+        "median_query_ms": 141.428,
+        "p95_query_ms": 204.659,
+        "mean_response_bytes": 3624,
+        "cache_hit_queries": 22,
+        "p95_cache_hit_query_ms": 198.199
+      }
+    },
+    "holdout": {
+      "keyword": {
+        "cases": 2,
+        "target_files": 2,
+        "file_hits": 2,
+        "target_functions": 2,
+        "function_anchor_hits": 2,
+        "file_recall_at_k": 1.0,
+        "function_anchor_recall_at_k": 1.0,
+        "median_query_ms": 39.9045,
+        "p95_query_ms": 56.572,
+        "mean_response_bytes": 3502
+      },
+      "hybrid": {
+        "cases": 2,
+        "target_files": 2,
+        "file_hits": 2,
+        "target_functions": 2,
+        "function_anchor_hits": 2,
+        "file_recall_at_k": 1.0,
+        "function_anchor_recall_at_k": 1.0,
+        "median_query_ms": 78.3835,
+        "p95_query_ms": 282.601,
+        "mean_response_bytes": 3608,
+        "cache_hit_queries": 5,
+        "p95_cache_hit_query_ms": 92.089
+      }
+    }
+  }
+}

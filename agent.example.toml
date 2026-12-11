@@ -8,3 +8,5 @@ tests = "tests"
 image = "issue-agent-sandbox:0.1"
 test_timeout = 35
 model = "deepseek-flash"
+retrieval_mode = "hybrid"
+embedding_model = "hash"

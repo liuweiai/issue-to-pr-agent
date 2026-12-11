@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from .core import AgentError, Profile, Repository, search
+from .core import AgentError, Profile, Repository
 from .control import trace_timing
 from .evaluation import evaluate, loop_experiment
 from .fixtures import CASES, FixturePlanner, FixturePublisher, fixture
@@ -177,11 +177,10 @@ def execute(args):
         serve(profile)
         return 0
     if args.action == "search":
-        repo = Repository(profile.repo)
-        base = repo.resolve(profile.base)
-        files = {p: b for p, b in repo.snapshot(base).items()
-                 if profile.writable(p) or p.startswith(profile.tests + "/")}
-        print_json({"base_sha": base, "results": search(files, args.query)})
+        from .mcp_server import MCPRepositorySearch
+
+        base = Repository(profile.repo).resolve(profile.base)
+        print_json(MCPRepositorySearch().find(profile, base, args.query))
         return 0
     workflow = workflow or Workflow(profile)
     if args.action == "demo":
