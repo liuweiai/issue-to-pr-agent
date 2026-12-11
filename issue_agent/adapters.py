@@ -13,6 +13,9 @@ import urllib.request
 from .core import AgentError, MAX_FILE_BYTES, PolicyError, SHA
 
 
+DEEPSEEK_CHAT_URL = "https://api.deepseek.com/chat/completions"
+
+
 class APIError(AgentError):
     def __init__(self, service, status, retry_after=None):
         self.status = status
@@ -55,6 +58,29 @@ def api_json(service, url, method="GET", *, headers=None, data=None):
         raise AgentError(f"{service} transport failed ({type(exc.reason).__name__})") from exc
     except (OSError, ValueError, RecursionError) as exc:
         raise AgentError(f"{service} request or response failed ({type(exc).__name__})") from exc
+
+
+def check_deepseek_availability(model):
+    token = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+    if not token:
+        return {"status": "failed", "reason": "missing_credentials"}
+    try:
+        reply = api_json(
+            "DeepSeek", DEEPSEEK_CHAT_URL, "POST", headers={"Authorization": "Bearer " + token},
+            data={"model": model, "messages": [{"role": "user", "content": "Reply OK."}],
+                  "thinking": {"type": "disabled"}, "max_tokens": 1},
+        )
+    except APIError as error:
+        reasons = {401: "credential_rejected", 402: "billing_unavailable", 403: "credential_rejected"}
+        return {"status": "failed", "reason": reasons.get(error.status, "provider_http_error"),
+                "http_status": error.status}
+    except TimeoutError:
+        return {"status": "failed", "reason": "provider_timeout"}
+    except AgentError:
+        return {"status": "failed", "reason": "provider_request_failed"}
+    if not isinstance(reply, dict) or not reply.get("choices"):
+        return {"status": "failed", "reason": "invalid_provider_response"}
+    return {"status": "passed"}
 
 
 def issue_data(title, body, number=None):
@@ -111,7 +137,7 @@ class DeepSeekPlanner:
             }, ensure_ascii=False)},
         ]
         reply = api_json(
-            "DeepSeek", "https://api.deepseek.com/chat/completions", "POST",
+            "DeepSeek", DEEPSEEK_CHAT_URL, "POST",
             headers={"Authorization": "Bearer " + token},
             data={"model": profile.model, "messages": messages, "response_format": {"type": "json_object"},
                   "thinking": {"type": "disabled"}, "temperature": 0, "max_tokens": 6000},

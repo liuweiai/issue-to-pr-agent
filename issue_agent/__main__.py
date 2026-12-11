@@ -84,6 +84,7 @@ def parser():
     history.add_argument("--candidate-context", choices=("ast", "focused-ast"), default="focused-ast")
     history.add_argument("--min-resolved", type=int, default=1, help="minimum passing trials in the candidate arm")
     history.add_argument("--verify-only", action="store_true", help="check the upstream red/green controls")
+    history.add_argument("--model-preflight", action="store_true", help="verify live model access before running repair trials")
     history.add_argument("--report", type=Path, default=Path(".state/history-report.json"))
     sessions = commands.add_parser("compare-mcp", help="compare fresh versus reused MCP sessions")
     sessions.add_argument("queries", nargs="+")
@@ -129,14 +130,28 @@ def execute(args):
     if args.action == "eval":
         return run_eval(args)
     if args.action == "history":
+        from .adapters import check_deepseek_availability
         from .history import replay_history
 
         if not 1 <= args.jobs <= 4 or not 1 <= args.k <= 10 or args.min_resolved < 0:
             raise AgentError("history requires 1–4 jobs, 1–10 pairs and a nonnegative minimum")
+        preflight = None
+        if args.model_preflight and not args.verify_only:
+            preflight = check_deepseek_availability(Profile.model)
+            if preflight["status"] == "failed":
+                write_report(args.report, {
+                    "schema_version": 2, "model": Profile.model, "split": args.split, "k": args.k,
+                    "eligible": 0, "cases": [], "modes": {}, "model_preflight": preflight,
+                    "gate": {"controls_valid": None, "min_resolved": args.min_resolved, "passed": False},
+                })
+                print(f"DeepSeek preflight failed ({preflight['reason']}): {json.dumps(preflight)}", file=sys.stderr)
+                return 1
         report = replay_history(Path(".state/history"), args.case, args.jobs, args.verify_only,
                                 lambda name, status: print(f"{name}: {status}", file=sys.stderr, flush=True),
                                 split=args.split, k=args.k, compare_context=args.compare_context,
                                 candidate_context=args.candidate_context)
+        if preflight is not None:
+            report["model_preflight"] = preflight
         candidate = report["modes"].get(report["candidate_mode"], {})
         report["gate"] = {"controls_valid": report["eligible"] == len(report["cases"]),
                           "min_resolved": None if args.verify_only else args.min_resolved,

@@ -48,7 +48,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: docker build --tag issue-agent-sandbox:0.1 sandbox
-      - run: python -m issue_agent history --split holdout --compare-context --k 2 --min-resolved 1 --report .state/model-eval.json
+      - run: python -m issue_agent history --split holdout --compare-context --k 2 --min-resolved 1 --model-preflight --report .state/model-eval.json
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
       - uses: actions/upload-artifact@v4
