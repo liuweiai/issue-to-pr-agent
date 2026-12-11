@@ -1,0 +1,506 @@
+{
+  "source": {
+    "github_actions_run": "https://github.com/liuweiai/issue-to-pr-agent/actions/runs/48724001149",
+    "artifact_name": "heldout-model-evaluation",
+    "evaluated_commit": "a58f4e6b77df4287602639d7204d36ac183f822c",
+    "artifact_report_schema_version": 2
+  },
+  "model": "deepseek-flash",
+  "split": "holdout",
+  "k": 2,
+  "jobs": 2,
+  "candidate_mode": "focused-ast",
+  "eligible": 2,
+  "model_preflight": {
+    "status": "passed"
+  },
+  "gate": {
+    "controls_valid": true,
+    "min_resolved": 1,
+    "passed": true
+  },
+  "modes": {
+    "window": {
+      "resolved": 2,
+      "trials": 4,
+      "pass_power_k_cases": 1,
+      "function_coverage": {
+        "shown": 4,
+        "targets": 4
+      },
+      "input_tokens": 49956,
+      "output_tokens": 1800,
+      "tokens_per_resolved_trial": 25878,
+      "focused_searches": 0,
+      "clarifications": 0,
+      "first_recall_at_1": 0.5,
+      "first_recall_at_3": 1.0,
+      "final_context_recall": 1.0,
+      "mean_review_ms": 8176
+    },
+    "focused-ast": {
+      "resolved": 3,
+      "trials": 4,
+      "pass_power_k_cases": 1,
+      "function_coverage": {
+        "shown": 4,
+        "targets": 4
+      },
+      "input_tokens": 74348,
+      "output_tokens": 2217,
+      "tokens_per_resolved_trial": 25522,
+      "focused_searches": 0,
+      "clarifications": 0,
+      "first_recall_at_1": 0.5,
+      "first_recall_at_3": 1.0,
+      "final_context_recall": 1.0,
+      "mean_review_ms": 8369
+    }
+  },
+  "cases": [
+    {
+      "case": "empty-license-operand",
+      "reference": "https://github.com/pypa/packaging/pull/879",
+      "old_sha": "f58537628042c7f29780b9d33f31597e7fc9d664",
+      "fixed_sha": "3b77a26f5a27473ad3b08194d773f325d018a2d0",
+      "old_zip_sha256": "32ba35f53465c0d161674022c9a30bd592baec55b8be0e8151a7681f5fce576a",
+      "fixed_zip_sha256": "dfcdf321a136256aeb35b9a5c6d1d74781487a8d7708add5d59bccef0a35f3fa",
+      "corpus": "holdout",
+      "eligible": true,
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 5288,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 3870
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 466
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 415
+      },
+      "trials": [
+        {
+          "mode": "window",
+          "repeat": 1,
+          "status": "pending_approval",
+          "passed": true,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 415
+          },
+          "function_coverage": {
+            "shown": 1,
+            "targets": 1
+          },
+          "first_recall_at_1": 0.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 12120,
+          "output_tokens": 677,
+          "review_ms": 9765,
+          "actions": [
+            "patch"
+          ],
+          "timing": {
+            "queue_ms": 2,
+            "model_ms": 5121,
+            "retrieval_ms": 676,
+            "tool_ms": 9658,
+            "validation_ms": 3822,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          }
+        },
+        {
+          "mode": "focused-ast",
+          "repeat": 1,
+          "status": "pending_approval",
+          "passed": true,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 415
+          },
+          "function_coverage": {
+            "shown": 1,
+            "targets": 1
+          },
+          "first_recall_at_1": 0.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 2,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 24316,
+          "output_tokens": 816,
+          "review_ms": 9141,
+          "actions": [
+            "invalid_proposal",
+            "patch"
+          ],
+          "timing": {
+            "queue_ms": 5,
+            "model_ms": 4797,
+            "retrieval_ms": 420,
+            "tool_ms": 9030,
+            "validation_ms": 3773,
+            "publication_ms": 0,
+            "reflections": 1,
+            "breakers": 0
+          }
+        },
+        {
+          "mode": "focused-ast",
+          "repeat": 2,
+          "status": "pending_approval",
+          "passed": true,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 465
+          },
+          "function_coverage": {
+            "shown": 1,
+            "targets": 1
+          },
+          "first_recall_at_1": 0.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 2,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 24316,
+          "output_tokens": 787,
+          "review_ms": 10550,
+          "actions": [
+            "invalid_proposal",
+            "patch"
+          ],
+          "timing": {
+            "queue_ms": 3,
+            "model_ms": 5727,
+            "retrieval_ms": 434,
+            "tool_ms": 10423,
+            "validation_ms": 4222,
+            "publication_ms": 0,
+            "reflections": 1,
+            "breakers": 0
+          }
+        },
+        {
+          "mode": "window",
+          "repeat": 2,
+          "status": "pending_approval",
+          "passed": true,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 415
+          },
+          "function_coverage": {
+            "shown": 1,
+            "targets": 1
+          },
+          "first_recall_at_1": 0.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 12120,
+          "output_tokens": 415,
+          "review_ms": 7881,
+          "actions": [
+            "patch"
+          ],
+          "timing": {
+            "queue_ms": 2,
+            "model_ms": 3680,
+            "retrieval_ms": 340,
+            "tool_ms": 7781,
+            "validation_ms": 3721,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          }
+        }
+      ]
+    },
+    {
+      "case": "nested-license-groups",
+      "reference": "https://github.com/pypa/packaging/pull/931",
+      "old_sha": "f58537628042c7f29780b9d33f31597e7fc9d664",
+      "fixed_sha": "3b77a26f5a27473ad3b08194d773f325d018a2d0",
+      "old_zip_sha256": "32ba35f53465c0d161674022c9a30bd592baec55b8be0e8151a7681f5fce576a",
+      "fixed_zip_sha256": "dfcdf321a136256aeb35b9a5c6d1d74781487a8d7708add5d59bccef0a35f3fa",
+      "corpus": "holdout",
+      "eligible": true,
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 5288,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 3870
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 465
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 416
+      },
+      "trials": [
+        {
+          "mode": "focused-ast",
+          "repeat": 1,
+          "status": "pending_approval",
+          "passed": false,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "failed",
+            "pytest": {
+              "pytest_exit": 1,
+              "tests": 1,
+              "failures": 1,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 465
+          },
+          "function_coverage": {
+            "shown": 1,
+            "targets": 1
+          },
+          "first_recall_at_1": 1.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 12858,
+          "output_tokens": 386,
+          "review_ms": 7175,
+          "actions": [
+            "patch"
+          ],
+          "timing": {
+            "queue_ms": 3,
+            "model_ms": 2598,
+            "retrieval_ms": 697,
+            "tool_ms": 7053,
+            "validation_ms": 3720,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          }
+        },
+        {
+          "mode": "window",
+          "repeat": 1,
+          "status": "pending_approval",
+          "passed": false,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "failed",
+            "pytest": {
+              "pytest_exit": 1,
+              "tests": 1,
+              "failures": 1,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 417
+          },
+          "function_coverage": {
+            "shown": 1,
+            "targets": 1
+          },
+          "first_recall_at_1": 1.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 12858,
+          "output_tokens": 354,
+          "review_ms": 7460,
+          "actions": [
+            "patch"
+          ],
+          "timing": {
+            "queue_ms": 3,
+            "model_ms": 3322,
+            "retrieval_ms": 389,
+            "tool_ms": 7370,
+            "validation_ms": 3619,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          }
+        },
+        {
+          "mode": "window",
+          "repeat": 2,
+          "status": "pending_approval",
+          "passed": false,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "failed",
+            "pytest": {
+              "pytest_exit": 1,
+              "tests": 1,
+              "failures": 1,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 415
+          },
+          "function_coverage": {
+            "shown": 1,
+            "targets": 1
+          },
+          "first_recall_at_1": 1.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 12858,
+          "output_tokens": 354,
+          "review_ms": 7597,
+          "actions": [
+            "patch"
+          ],
+          "timing": {
+            "queue_ms": 3,
+            "model_ms": 3430,
+            "retrieval_ms": 358,
+            "tool_ms": 7502,
+            "validation_ms": 3672,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          }
+        },
+        {
+          "mode": "focused-ast",
+          "repeat": 2,
+          "status": "pending_approval",
+          "passed": true,
+          "original_tests_passed": true,
+          "independent_check": {
+            "status": "passed",
+            "pytest": {
+              "pytest_exit": 0,
+              "tests": 1,
+              "failures": 0,
+              "errors": 0,
+              "skipped": 0
+            },
+            "duration_ms": 466
+          },
+          "function_coverage": {
+            "shown": 1,
+            "targets": 1
+          },
+          "first_recall_at_1": 1.0,
+          "first_recall_at_3": 1.0,
+          "final_context_recall": 1.0,
+          "model_calls": 1,
+          "focused_search": false,
+          "clarification": false,
+          "input_tokens": 12858,
+          "output_tokens": 228,
+          "review_ms": 6610,
+          "actions": [
+            "patch"
+          ],
+          "timing": {
+            "queue_ms": 2,
+            "model_ms": 2039,
+            "retrieval_ms": 339,
+            "tool_ms": 6489,
+            "validation_ms": 4071,
+            "publication_ms": 0,
+            "reflections": 0,
+            "breakers": 0
+          }
+        }
+      ]
+    }
+  ]
+}
