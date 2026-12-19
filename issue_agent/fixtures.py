@@ -221,6 +221,32 @@ class FixturePlanner:
         }
 
 
+DEMO_REPRO = {"module": "miniutils.words", "function": "slug",
+              "args": ["  Hello   World  "], "expected": "hello-world"}
+
+
+def demo_issue(example):
+    if example not in {"ask", "retry"}:
+        raise AgentError("unknown example")
+    issue = next(case for case in CASES if case.name == "test_retry").issue()
+    if example == "ask":
+        issue.update(title="slug 应如何处理连续空格？", body="生成小写 slug，分隔符需要确认。")
+    else:
+        issue.update(title="修复 slug 大小写和连续空格", body="把一段文字转为小写，用单个短横线连接单词。")
+    return issue
+
+
+class DemoPlanner(FixturePlanner):
+    def propose_action(self, profile, issue, context, attempt, feedback, search_available):
+        if issue["title"] == demo_issue("ask")["title"]:
+            if not issue.get("maintainer_answers"):
+                return {"action": "clarify", "reason": "连续空格是否合并为一个短横线？演示支持回答“是”或“否”。"}, {}
+            if issue["maintainer_answers"][-1]["answer"].strip() not in {"是", "yes", "是的"}:
+                return {"reason": "演示用例仅覆盖合并为短横线，其他规则交给人工确认。", "edits": []}, {}
+            attempt = 3
+        return self.propose(profile, issue, context, attempt, feedback)
+
+
 class FixturePublisher:
     name = "demo"
 

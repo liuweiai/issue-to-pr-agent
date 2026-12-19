@@ -69,8 +69,12 @@ def test_adaptive_search_is_persisted_and_bounded(setup, second_action):
     assert result["base_sha"] == locations[1]["base_sha"]
     if second_action == "patch":
         assert result["status"] == "pending_approval"
+    elif second_action == "clarify":
+        assert result["status"] == "awaiting_input"
+        assert result["clarification"] == "What should happen below the lower bound?"
+        assert not any(span["step"] == "test" for span in trace)
     else:
-        expected = {"clarify": "ClarificationRequested", "search": "ContextActionPolicyViolation",
+        expected = {"search": "ContextActionPolicyViolation",
                     "budget": "MaxIterationLimit"}[second_action]
         assert result["status"] == "needs_human"
         assert result["stop"]["reason"] == expected

@@ -1,10 +1,18 @@
 # Issue-to-PR 受控代码维护 Agent
 
-给定一个 GitHub Issue，LangGraph 编排代码定位、补丁生成、Docker 沙箱验证与人工审批。Agent 通过 MCP 在固定 Git 提交上执行关键词与 sqlite-vec 混合检索，用 DeepSeek 生成小范围补丁。操作者在本机核对 diff、专项验证和 pytest 报告，批准当前候选后才会发布 GitHub Draft PR。
+把一个 GitHub Issue 变成可审阅的 Python 补丁。维护者能看到**缺陷在旧版上怎样复现、候选代码改变了什么、哪些测试通过了**，再决定是否创建 Draft PR。遇到不清楚的需求，Agent 会暂停提问。PR 收到有效评审意见或 CI 失败证据后，可以在原分支修订一次，仍须另行批准。
+
+项目面向单仓库、单机、可信操作者。LangGraph 管理澄清与审批中断，SQLite 持久化排队任务和 Trace。DeepSeek 通过 MCP 检索结果生成候选，执行器在隔离的 Docker 里运行 pytest。每次最多改 3 个 Python 源文件，不自动合并。
+
+[开始演示](#运行演示) · [接入真实仓库](#接入真实仓库) · [故障演练](#并发去重与崩溃恢复) · [Webhook 与排障](docs/OPERATIONS.md) · [检索对照与费用](#完整函数覆盖与修复成本) · [历史发布样本](https://github.com/liuweiai/issue-to-pr-agent/pull/2)
+
+**一个容易漏判的补丁**。`humanize` 的一个旧候选通过了 296 项原有测试，却把 `999.9 V` 显示成 `1 kV`，丢失了要求保留的三位有效数字。加入维护者确认的复现样例后，这版候选未获放行。后续补丁返回 `1.00 kV`，通过专项验证后才进入审批。[回放记录](evidence/verification-results.json)
+
+![本机评测页展示专项验证拦截错误补丁，以及两种上下文策略的通过数与费用](docs/evaluation.png)
 
 ## 运行演示
 
-首次使用时启动 Docker Desktop，再在项目目录执行以下 PowerShell 命令。
+准备 Python 3.11 或更高版本、Git 和运行中的 Docker。首次使用时在项目目录执行以下 PowerShell 命令。演示无需模型密钥或 GitHub 账号。
 
 ```powershell
 python -m venv .venv
@@ -19,26 +27,35 @@ docker build --build-arg PYTHON_IMAGE=public.ecr.aws/docker/library/python:3.12-
 ```
 
 ```powershell
-.\.venv\Scripts\python.exe -m issue_agent demo
-.\.venv\Scripts\python.exe -m issue_agent --demo serve --port 18766
+.\.venv\Scripts\python.exe -m issue_agent --demo serve --port 18765
 ```
 
-打开 [本机审批台](http://127.0.0.1:18766)，进入任务详情。演示会在两次 pytest 失败后用第三版补丁进入审批。点击批准会生成一条本地模拟发布收据，点击拒绝会清掉活跃候选补丁并保留历史 diff。可用下面的命令导出同一任务的完整 Trace。
+打开 [本机审批台](http://127.0.0.1:18765)，选择一个入口。
+
+| 操作 | 可以现场核对的结果 |
+| --- | --- |
+| **体验提问与回答** | Agent 询问连续空格的处理方式。等待期间可以重启服务，回答“是”后从原任务继续。其他规则转人工。 |
+| **演示重试与专项验证** | 前两次 pytest 失败。第三版把 `"  Hello   World  "` 转成 `"hello-world"`。对照基线、候选、期望和 diff 后决定是否模拟发布。[审批页截图](docs/review.png) |
+| [评测与案例](http://127.0.0.1:18765/evidence) | 查看已归档的历史缺陷，切换自然回放与固定查询，按题展开成功、失败和用量，核对哪些目标函数仍未完整显示。 |
+
+演示使用固定候选、真实 Git 快照、MCP 与 Docker。批准只会在本机生成模拟收据。拒绝会清除活跃候选并保留历史 diff。也可用 `python -m issue_agent demo` 直接生成一条待审任务。下面的命令可查看最近任务和完整 Trace。
 
 ```powershell
+.\.venv\Scripts\python.exe -m issue_agent --demo list
 .\.venv\Scripts\python.exe -m issue_agent --demo trace <任务ID> --summary
 ```
 
 ## 接入真实仓库
 
 1. 复制 `agent.example.toml` 为 `agent.local.toml`。填写本地仓库目录、GitHub 的 `OWNER/REPO`、基线分支、生产源码目录和测试目录。让本地基线分支与 GitHub 上的该分支指向同一提交。
-2. 在启动进程的环境里设置 `DEEPSEEK_API_KEY`。私有仓库还需要 `GITHUB_READ_TOKEN`，对目标仓库授予 Issues 和 Contents 读权限。要观察合入结果，再授予 Pull requests 读权限。审批发布的进程使用独立的 `GITHUB_TOKEN`，对目标仓库授予 Contents 和 Pull requests 写权限。
-3. 提交一个本仓库的开放 Issue。用审批台审核，或在 CLI 中显式提交审批指纹。
+2. 在进程环境中配置 `DEEPSEEK_API_KEY`。`GITHUB_READ_TOKEN` 用于读取 Issues 和 Contents，跟进 PR 时还需要 Pull requests 和 Checks 读权限。审批发布使用独立的 `GITHUB_TOKEN`，限定目标仓库，允许读 Issues、读写 Contents 和 Pull requests。不要将凭据写入配置文件、Issue 或复现样例。
+3. 启动真实审批台，浏览器打开 [本机 18766 端口](http://127.0.0.1:18766)，粘贴配置仓库内的开放 Issue 地址，可选填复现 JSON，再点“加入队列”。`serve` 自带后台执行器。这里用不同端口，方便和离线演示并行。
 
 ```powershell
-.\.venv\Scripts\python.exe -m issue_agent run --issue https://github.com/OWNER/REPO/issues/123
-.\.venv\Scripts\python.exe -m issue_agent serve
+.\.venv\Scripts\python.exe -m issue_agent serve --port 18766 --workers 2 --timeout 600
 ```
+
+也可从另一终端用 `python -m issue_agent run --issue https://github.com/OWNER/REPO/issues/123 --enqueue` 提交。去掉 `--enqueue` 则由当前命令直接执行到下一个暂停点。相同仓库、分支、Issue 的活动任务会复用，复现样例冲突时拒绝替换。
 
 维护者有可复现的输入时，可以用 `--repro` 附上经过确认的 JSON。例如，下面的例子固定 `humanize` 的单位换算精度。
 
@@ -69,26 +86,53 @@ stateDiagram-v2
     [*] --> intake
     intake --> submitted: 固定基线
     submitted --> located: 检索固定 Git 提交
+    located --> awaiting_input: 需要维护者澄清
+    awaiting_input --> submitted: 答复匹配问题 ID
+    awaiting_input --> cancelled: 取消
+    located --> submitted: 申请一次补检索
     located --> patched: 校验模型的结构化补丁
     located --> needs_human: 越界或无法形成补丁
     patched --> submitted: pytest 失败或超时，仍有重试额度
     patched --> submitted: 候选内容重复，复用已有失败证据
     patched --> needs_human: 达到熔断阈值
-    patched --> pending_approval: pytest 通过
+    patched --> submitted: 专项验证不匹配且预算足够
+    patched --> pending_approval: pytest 与已配置的专项验证通过
     pending_approval --> rejected: 拒绝
-    pending_approval --> approved: 人工批准
+    pending_approval --> cancelled: 取消
+    pending_approval --> reviewed: 本地任务确认
+    pending_approval --> approved: 人工批准发布
     approved --> publishing: 校验审批与测试证据
     publishing --> pr_created: 创建或恢复同一 PR
+    pr_created --> [*]: 只读核验合入结果
 ```
+
+图中每次运行对应一个任务 ID。PR 反馈最多触发一个**独立修订任务**，从同一基线重新检索、生成、测试、审批。新任务会展示相对草稿的增量和相对基线的完整 diff。发布器仅向原 Draft PR 的预期提交追加一次修订。若远端提交或反馈已变，停止写入。[运行手册](docs/OPERATIONS.md) · [完整链路测试](tests/test_delivery_lifecycle.py)
 
 - **单 Agent 编排**。LangGraph `StateGraph` 用条件边连接定位、生成补丁和测试，失败最多重试两次。到达审批节点后，`interrupt()` 携带任务 ID 和审阅指纹挂起。SQLite checkpointer 按任务 ID 保存图进度，业务库在同一事务里保存候选状态和审计事件。两类记录使用独立的表。重启时在任务锁内核对业务状态，处理业务事务已提交、图检查点尚未写完的情况。
 - **工具结果协议**。调用前落盘 `tool.dispatch`，返回后落盘 `tool.result`。错误结构包含 `status`、`error_type`、`retryable` 和 `retry_after`，例如 HTTP 429 会归类为 `RateLimited`。服务端返回等待秒数时，最早恢复时间会写入 SQLite，提前恢复会读到同一状态。
 - **外部熔断与有限反思**。每任务默认 24 次工具派发、最多三次模型调用与两次反思。同一工具连续三次失败会熔断，别的工具成功不会重置它的失败计数。反思向模型传入错误类别、上轮 diff、有限的 pytest 输出和下一步策略。相同候选内容在同一任务已触发 pytest 断言失败时，跳过重复 Docker 执行，并把已有证据交回规划。该判断按实际候选内容识别 A→B→A，超时和启动故障会走独立路径。
 - **沙箱执行**。容器使用固定镜像 ID、固定 pytest 入口、无网络、非 root、只读根文件系统、受限 tmpfs、CPU、内存、PID、执行时间及输出大小。测试快照经 stdin 送入容器。GitHub 与 DeepSeek 凭据留在主进程。
 - **审查绑定**。审批指纹覆盖目标仓库、基线、候选文件内容、diff、测试结果和理由。发布前重新核对指纹与快照，并检查 GitHub 基线。远程发布用稳定分支名和审批标记恢复，已存在的分支还会核对提交父节点和完整 Git 树。最终产物是 Draft PR，合并操作由 GitHub 上的维护者处理。
-- **回放**。SQLite Trace 包含排队、调用参数及耗时、基线、检索命中、每轮补丁与 token、pytest、反思、熔断、审批和发布结果。排队定义为提交到首次恢复的时间，本地任务没有独立调度队列。审计边界为本地单操作者，数据库管理者能够改写本地数据。
+- **队列与恢复**。Web、Webhook 和 `--enqueue` 共用 SQLite 队列，执行器按租约领取任务并定期续租。回复与审批使用一次性问题 ID 或审批指纹。等待期间释放并发名额。已消耗的模型和工具额度在重启、回答后仍保留。取消与审批在同一数据库串行提交，先成功的一方生效。
+- **回放**。本机 Trace 包含首次排队时长、调用参数及耗时、基线、检索命中、每轮补丁与 token、pytest、反思、熔断、审批和发布结果。`queue_ms` 统计提交到首次执行的时间。PR 检查、修订与合入结果分别留痕。数据库管理者能够改写本地数据。
 
 GitHub 读写接口和 Docker 隔离参数见 [GitHub Git Database](https://docs.github.com/en/rest/guides/using-the-rest-api-to-interact-with-your-git-database)、[创建 PR](https://docs.github.com/en/rest/pulls/pulls#create-a-pull-request) 及 [Docker run 参数](https://docs.docker.com/reference/cli/docker/container/run/)。
+
+### 并发去重与崩溃恢复
+
+一次本机演练向回环 Webhook 发送同一 Issue 的 **24 次签名请求**。4 个并发客户端使用 8 个不同投递 ID，每个 ID 重复 3 次。24 次请求均被接收，数据库只生成了 **1 个任务、1 条作业**。独立执行进程在模型调用记账后、返回结果前退出。恢复进程提前领取失败，等待原租约过期后使用新租约和原执行截止时间继续。
+
+| 中断点 | 恢复结果 |
+| --- | --- |
+| 第 1 次模型派发已记录，尚无返回值 | 第 2 次派发继续处理，前一次额度保留 |
+| 原执行进程退出，无人续租 | 本次从检查到重新领取等待 56.474 秒，租约总长 60 秒 |
+| 修复通过 Docker pytest | 状态停在 `pending_approval`，发布调用 0 次，队列剩余 0 条 |
+
+使用真实 HTTP、SQLite、Git、MCP 和 Docker，GitHub 与模型响应为本地替身。它验证单机范围内的去重、崩溃恢复和审批边界，无法确定外部服务在连接丢失前是否已处理或计费。复跑会实际等待租约过期，不需要密钥。[演练实现](tools/queue_recovery.py) · [归档结果](evidence/queue-recovery.json) · [回归断言](tests/test_recovery_drill.py)
+
+```powershell
+python -m tools.queue_recovery --report .state/queue-recovery.json
+```
 
 ## MCP 只读检索
 
@@ -160,6 +204,48 @@ python -m issue_agent.retrieval_eval --split all --top-k 3 --embedding-model fas
 
 ## Issue 级评测
 
+### 完整函数覆盖与修复成本
+
+从 `packaging` 的失败案例出发，先固定检索结果，再比较模型能看到多少实现。`window` 取命中行附近的文本，`ast` 按抽象语法树展开完整函数，新增的 `linked-ast` 还会找同文件内的构造函数和最多两层直接调用，去掉重叠片段。每文件上限 14,000 字节，最多额外选 8 个函数。默认配置仍为 `focused-ast`，只在模型申请补检索时展开函数。要试用新策略，可在 `[agent]` 下设置 `context_strategy = "linked-ast"`。
+
+| 离线样本与检索方式 | 行窗口 | AST | 关联 AST | AST → 关联 AST 源码总字节 |
+| --- | ---: | ---: | ---: | ---: |
+| [原 10 题，哈希混合检索](evidence/context-retrieval-existing.json) | 4/13 | 8/13 | **9/13** | 228,067 → 222,456 |
+| [新增 5 题，哈希混合检索](evidence/public-retrieval.json) | 2/5 | 3/5 | **4/5** | 98,148 → 107,487 |
+| [新增 5 题，MiniLM 混合检索](evidence/public-retrieval-minilm.json) | 2/5 | 3/5 | **4/5** | 98,808 → 103,683 |
+| [补检索留出 4 题，哈希混合检索](evidence/context-retrieval-holdout.json) | 1/5 | 1/5 | 1/5 | 125,814 → 119,610 |
+| [补检索留出 4 题，MiniLM 混合检索](evidence/context-retrieval-holdout-minilm.json) | 1/5 | 1/5 | 1/5 | 101,583 → 95,423 |
+| [跨仓库留出 6 题，哈希混合检索](evidence/context-retrieval-broad.json) | 2/7 | 4/7 | 4/7 | 126,290 → 114,985 |
+| [跨仓库留出 6 题，MiniLM 混合检索](evidence/context-retrieval-broad-minilm.json) | 2/7 | 5/7 | 5/7 | 129,831 → 118,994 |
+
+每行的三个策略使用相同的 Top-3 源文件、命中行与输入问题。分母是按题标注的目标函数数，分子是完整定义可见的数量。字节只含本组各题的源码片段，不含测试、提示词或模型输出。新策略多覆盖了 `boltons.strutils.iter_splitlines` 和 `packaging` 的 `SpecifierSet.__init__`。`packaging-spaced-constraint` 仍漏掉 `_try_parse_specifier_set`，它在命中入口的第三层调用中。
+
+**把同一策略放到另 6 个仓库后，收益发生了变化。** 后四行复用早期实验的 10 道留出题，涉及 Click、Pluggy、attrs、python-semver、wcwidth 和 more-itertools。这些题以往已做过评测。对照 AST，关联 AST 在哈希组仍覆盖 5/12，在 MiniLM 组仍覆盖 6/12。源码从 252,104 降至 234,595 字节、从 231,414 降至 214,417 字节，分别减少 6.9% 和 7.3%。新增 5 题的源码量反而增加。当前保留原默认策略，避免将字节降幅当成 token 成本或修复率改善。
+
+**样本口径**　共计 **11 个仓库、25 个历史缺陷**。`history --split all` 保留原 8 题开发集和 2 题留出集。`context-holdout` 另有 4 题，`retrieval_repair_eval --split broad_holdout` 有 6 题。新增 [public 组](issue_agent/public_cases.py) 包含 MarkupSafe 1 题、Tomli 2 题、packaging 2 题，前两个仓库是新来源。这 5 题参与过策略开发，归入公开回归。四组逐题验证了选定原测通过、旧版目标断言失败、上游修复版目标断言通过。基线合格只说明这道题可用来测修复。[新增用例基线及跳过数](evidence/public-controls.json) · [复现四组检查](docs/OPERATIONS.md#验证与设计参考)
+
+**真实修复结果尚未测得。** 2026-12-19 的 DeepSeek 预检返回 HTTP 402，新增 5 题没有进入配对修复。上表只支持对函数覆盖和片段大小的判断。待模型可用后，使用下面的最后两条命令或在 Actions 手动选择 `live_eval=true`、`live_suite=public`。两组使用同一模型与提示模板，每题每组 1 轮，各有 3 次尝试。候选至少要有 1 轮通过原有测试和独立断言。
+
+```powershell
+python -m issue_agent history --split public --verify-only --report .state/public-controls.json
+python -m issue_agent.retrieval_eval --split public --top-k 3 --baseline evidence/public-retrieval.json --report .state/public-retrieval.json
+python -m issue_agent history --public-report --split public --compare-context --baseline-context ast --candidate-context linked-ast --k 1 --jobs 2 --min-resolved 1 --model-preflight --input-usd-per-million 0.30 --output-usd-per-million 1.20 --report .state/public-paired.json
+python -m tools.ci_summary public
+```
+
+**已有模型记录的离线复算**。对 [4 题逐轮报告](evidence/context-holdout-replay.json) 中的每个“用例、重复序号”配对。每组 8 轮，费用计入失败尝试。按输入与输出每百万 token 分别 0.30 和 1.20 美元做统一情景估算，未区分缓存和时段，实际账单可能不同。[定价参考](https://api-docs.deepseek.com/quick_start/pricing/) · [逐对结果与成本](evidence/context-paired-cost.json)
+
+| 实验 | 行窗口通过轮次 | 补检索 AST 通过轮次 | 每通过一轮分摊费用，行窗口 → AST |
+| --- | ---: | ---: | ---: |
+| 自然回放 | 2/8 | 1/8 | $0.0298 → $0.0723 |
+| 固定查询 | 0/8 | 4/8 | 无通过轮次 → $0.0139 |
+
+```powershell
+python -m issue_agent score evidence/context-holdout-replay.json --input-usd-per-million 0.30 --output-usd-per-million 1.20 --report .state/paired-score.json
+```
+
+`score` 可在无模型、无 Docker 的环境重算归档。未传单价时美元费用为 `null`。零通过时每次成功分摊费用及 token 均为 `null`。实时修复验收还会校验用例清单、实验组、轮次、用量和汇总计数，即使 `--min-resolved 0` 也要求数据完整。详见 [验收逻辑](issue_agent/scorecard.py) 和 [门禁回归](tests/test_history_cli.py)。
+
 ### 混合检索能否提高修复成功率
 
 新增留出集包含 python-semver、wcwidth 和 more-itertools 的六个行为回归。每题固定到修复前和已修复的公开 Git 提交。评测先在隔离 Docker 中确认原有测试通过、独立断言在修复前失败且在上游修复后通过。只有通过这三项控制的 Issue 才进入配对实验。
@@ -187,7 +273,7 @@ python -m issue_agent.retrieval_repair_eval --split broad_holdout --repeats 2 --
 ### 合成回归与工具异常
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --basetemp .state/pytest-tmp
+.\.venv\Scripts\python.exe -m pytest -q --require-docker
 .\.venv\Scripts\python.exe -m issue_agent eval --k 2 --jobs 3 --report .state/v2-golden-k2.json
 .\.venv\Scripts\python.exe -m issue_agent eval --k 2 --jobs 2 --planner deepseek --report .state/v2-deepseek-k2.json
 .\.venv\Scripts\python.exe -m issue_agent experiment --k 2 --report .state/loop-experiment.json
@@ -206,7 +292,7 @@ python -m issue_agent.retrieval_repair_eval --split broad_holdout --repeats 2 --
 | P95、平均步数、单任务成本 | 延迟包括模型、MCP、Docker 和评测独立断言。步数为真实工具派发数。模型费用按读取的 token 估算。 |
 | 已合入 diff 行比例 | `observe-merge` 只读比较已审批增删行和真实合并提交相对第一父提交的增删行，用文件路径、增删方向、原始行内容做多重集匹配。合成评测、未合并或无法判定完整合并边界时为 `null`。 |
 
-每条试验带 `state_file`、`trace_id` 和 Docker 镜像 ID。用 `trace <TraceID> --state <state_file> --summary` 回放任意一条。新故障先保留 Trace，随后补充开发回归用例与独立预期，再用 `--case` 验证修复。下一轮留出发布保持独立场景，用 `--compare` 对比同一规划器、相同用例、k、并发数和指标版本的报告。
+本地生成的原始试验报告包含 `state_file`、`trace_id` 和 Docker 镜像 ID。用 `trace <TraceID> --state <state_file> --summary` 回放，公开摘要不包含本机数据库。新故障先保留 Trace，随后补充开发回归用例与独立预期，再用 `--case` 验证修复。下一轮留出发布保持独立场景，用 `--compare` 对比同一规划器、相同用例、k、并发数和指标版本的报告。
 
 ### 对照实验和架构取舍
 
@@ -214,7 +300,7 @@ python -m issue_agent.retrieval_repair_eval --split broad_holdout --repeats 2 --
 
 这个工作流的关键路径是依赖链。补丁依赖 Git 基线和检索结果，测试依赖候选内容，创建 PR 依赖审批绑定的同一份测试证据。单 Agent 产生可替换的候选，确定性执行器负责并发排他、工具预算和发布。在当前单仓库范围，额外 Agent 需要共享同一份候选指纹、审批和恢复状态，关键路径仍受这些依赖约束。此处的工程取舍来自状态约束和 Trace，项目没有多 Agent 性能对照。
 
-LangGraph 恢复中断时会从中断节点的开头重放。审批决定先写入业务库，`Command(resume=...)` 与当前任务的审阅指纹、审批记录匹配后才结束等待。发布使用单独节点，重新验证已审批的内容，并按稳定分支名和审批记录恢复。检查点只持有路由信息和审批中断信息，源码快照通过运行时上下文传递。可从独立的 CLI 进程连续执行 `--demo show`、`--demo approve` 和 `--demo resume`，观察同一任务的模拟收据。 [LangGraph 中断与恢复](https://docs.langchain.com/oss/python/langgraph/interrupts)
+LangGraph 恢复中断时会从中断节点的开头重放。澄清答复和审批决定先写入业务库，恢复时核对问题 ID 或审批指纹。发布使用独立节点，重新验证已审批的内容，并按稳定分支名和审批记录恢复。检查点持有路由与中断信息，源码快照通过运行时上下文传递。可从独立的 CLI 进程连续执行 `--demo show`、`--demo approve` 和 `--demo resume`，观察同一任务的模拟收据。[LangGraph 中断与恢复](https://docs.langchain.com/oss/python/langgraph/interrupts)
 
 真实模型评测可用 `--input-usd-per-million` 与 `--output-usd-per-million` 记录统一输入和输出单价估算，未设置单价时保留 token 并将费用留空。估算按总输入 token 计算，实际扣费取决于缓存和时段。价格与模型标识见 [DeepSeek 官方文档](https://api-docs.deepseek.com/quick_start/pricing/)。
 
@@ -223,13 +309,9 @@ LangGraph 恢复中断时会从中断节点的开头重放。审批决定先写�
 - **工具合同与正确失败**。42 条分层用例各运行两次，82/84 达到预期，`pass²` 为 41/42。两次修复失败来自同一个预设漏判用例，独立断言两次都拒绝了候选。应熔断的 18/18 次均命中指定原因，接管率为 20/84。预期路由与参数检查各为 370/370，搜索召回为 94/94 个预期文件。
 - **模型与独立断言**。实际 DeepSeek 在 27 个可修复合成场景中完成 54/54 次，包含 3 条留出场景，P95 为 10.25 秒。平均单任务费用估算为 0.000489 美元。另做了一轮故障注入，先用固定方案触发 pytest 断言，再让真实模型读取结构化反馈并生成带反思的第二版补丁，公开测试和独立断言均通过。
 - **重复执行对照**。每组对三个相同场景各跑两次。开启候选去重后，工作流 pytest 调用从 18 次降为 10 次，重复执行从 8 次降为 0，平均工具派发从 12.67 次降到 11.33 次。两组都完成了可恢复的两次试验，也都终止了应停止的四次试验。
-- **进程退出与审批恢复**。在模型已经派发、工具结果尚未写入时结束实际工作进程。新进程从 SQLite 读到已扣减的预算和已有尝试记录，第二次模型派发后到达待审批。另在审批台完成一次本地模拟发布，Trace 记录了两次失败、一次通过、审批和发布收据。54 项 pytest 检查通过。
+- **进程退出与审批恢复**。[并发演练](#并发去重与崩溃恢复)覆盖重复投递、真实进程退出和租约过期。另在审批台完成一次本地模拟发布，Trace 记录了两次失败、一次通过、审批和发布收据。[二次审批测试](tests/test_delivery_lifecycle.py)用模拟 GitHub 请求核对首次创建和修订是否指向同一份草稿。
 
-简历表述可用这段。
-
-> 构建基于 LangGraph 的 Issue-to-PR 受控代码维护 Agent，接入 MCP 混合检索、Docker 沙箱验证和绑定补丁指纹的人工审批。按代码块内容跨提交复用向量，在 boltons 的单次配对实验中将目标提交建库从 79.76 秒降至 7.02 秒，检索排序和行号一致。在三个额外仓库的六道历史 Issue 上运行配对修复，MiniLM 的首轮函数锚点命中由 4/7 增至 6/7，两组均通过四道独立断言。
-
-本仓库完成了从 Issue、人工审批到 GitHub Draft PR 的发布验收。合入比例由授权仓库的实际合并结果采集。[发布验收 Draft PR](https://github.com/liuweiai/issue-to-pr-agent/pull/2) · [GitHub PR 读取接口](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request) · [GitHub Git 提交接口](https://docs.github.com/en/rest/git/commits#get-a-commit)
+[历史发布样本](https://github.com/liuweiai/issue-to-pr-agent/pull/2)展示了从 Issue 到人工审批后创建 Draft PR 的首轮交付。修订逻辑在本地用 GitHub 接口替身验证，未用该 PR 做线上修订。合入比例由授权仓库的实际合并结果采集。[GitHub PR 读取接口](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request) · [GitHub Git 提交接口](https://docs.github.com/en/rest/git/commits#get-a-commit)
 
 ### 公开仓库回放
 
@@ -271,13 +353,26 @@ LangGraph 恢复中断时会从中断节点的开头重放。审批决定先写�
 两轮均包含 8 个开发案例和来自独立仓库 `packaging` 的 2 个案例。第二轮的留出用例两组均为 4/4。每个通过试验分摊 token 是整组输入与输出 token 总数除以通过数。两轮的模型调用时序不同，表内结论按轮比较。逐题结果保留失败归因、基线验证和重复编号。 [评测与审批证据](evidence/verification-results.json) · [packaging 变更记录](https://packaging.pypa.io/en/stable/changelog.html)
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --require-docker --basetemp .state/pytest-ci
+.\.venv\Scripts\python.exe -m pytest -q --require-docker --junitxml=.state/pytest.xml
 .\.venv\Scripts\python.exe -m issue_agent history --split all --verify-only
 .\.venv\Scripts\python.exe -m issue_agent history --split all --compare-context --k 2 --jobs 3
 .\.venv\Scripts\python.exe -m issue_agent history --split holdout --compare-context --k 2 --min-resolved 1
 ```
 
-GitHub Actions 对每个 PR 执行强制 Docker 回归和历史用例基线验证，并运行固定检索集。检索退化门用固定提交和所选源码、测试文件的内容摘要核对评测输入，逐题比较已命中的目标文件和函数。原始 ZIP 哈希保留在报告中，便于追溯下载来源。回归包括补检索预算、澄清、越权、错误候选和审批指纹。手动开启 `live_eval` 前，在仓库的 Actions Secrets 配置 `DEEPSEEK_API_KEY`。工作流先用最小推理请求核对模型访问，失败原因写入评测报告。真实模型验收低于 `--min-resolved` 时同样退出失败并保留报告。`--verify-only` 检查历史用例的红绿基线，可在没有模型凭据时运行。
+### 一次回归失败如何定位
+
+[验证工作流](.github/workflows/verify.yml) 在 PR 上要求 Docker 用例实际执行，覆盖补检索预算、澄清、越权、错误候选和审批指纹。四组历史缺陷使用固定提交及源码内容摘要核对输入，按题检查原本可见的文件、函数锚点和完整函数是否丢失。原始 ZIP 哈希另行记录。`--verify-only` 无需模型凭据。
+
+打开 Actions 的 Summary，先看 pytest 是否有失败或跳过，再按用例组找对应报告。[本机验收摘要](evidence/ci-regression.md) 使用与 CI 相同的汇总代码。可以按[运行手册](docs/OPERATIONS.md#验证与设计参考)在本地生成。
+
+| 摘要中的信号 | 下一步检查 |
+| --- | --- |
+| 旧版未复现 | 查看该题的 `old_oracle`，确认旧版提交、断言失败数和 pytest 退出码。 |
+| 检索退化 | 按摘要中的文件名、题名及策略查 `baseline.regressions`，用 `lost_context` 定位具体丢失的函数。 |
+| 模型预检失败 | 检查 `model_preflight`。HTTP 402 时没有发起修复，分母为空。 |
+| 原测通过但独立验收失败 | 对照该轮 `original_tests_passed` 与 `independent_check`，核查行为差异。 |
+
+手动开启 `live_eval` 前，在仓库的 Actions Secrets 配置 `DEEPSEEK_API_KEY`。报告缺失、配对不全、用量不完整、候选低于 `--min-resolved` 都会使验收失败。手动评测用 `history --public-report` 保留可复算的逐轮结果，排除本机数据库路径、Trace ID、镜像 ID 和原始异常。需要在本机回放时省略该选项，原始报告留在本地。
 
 ### GitHub Actions 真实模型留出评测
 

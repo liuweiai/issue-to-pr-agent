@@ -66,8 +66,14 @@ class Profile:
     retrieval_mode: str = "hybrid"
     embedding_model: str = "hash"
     model_cache: Path | None = None
+    recall_merged: bool = False
+    context_strategy: str = "focused-ast"
 
     def __post_init__(self):
+        if type(self.recall_merged) is not bool:
+            raise PolicyError("recall_merged must be a boolean")
+        if self.context_strategy not in ("window", "ast", "focused-ast", "linked-ast"):
+            raise PolicyError("unsupported source context strategy")
         if self.github and not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", self.github):
             raise PolicyError("github must be OWNER/REPO")
         if not safe_path(self.base) or self.base.startswith("-"):
@@ -201,7 +207,8 @@ class Repository:
     def git(self, *args, input_data=b"", limit=MAX_REPO_BYTES + 256_000) -> bytes:
         env = {key: val for key, val in os.environ.items()
                if not key.upper().startswith("GIT_")
-               and key.upper() not in {"GITHUB_TOKEN", "GITHUB_READ_TOKEN", "DEEPSEEK_API_KEY"}}
+               and key.upper() not in {"GITHUB_TOKEN", "GITHUB_READ_TOKEN", "DEEPSEEK_API_KEY",
+                                       "ISSUE_AGENT_WEBHOOK_SECRET"}}
         env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_NO_REPLACE_OBJECTS="1",
                    GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0")
         result = capture(["git", "-C", str(self.path), *args], timeout=20, limit=limit,

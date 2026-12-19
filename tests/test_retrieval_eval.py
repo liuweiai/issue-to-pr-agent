@@ -86,6 +86,54 @@ def test_function_anchor_requires_a_match_inside_its_definition():
     assert scores["function_anchor_hits"] == 0
 
 
+def test_public_split_does_not_relabel_old_holdouts(history, monkeypatch):
+    monkeypatch.setattr(retrieval_eval, "PUBLIC_CASES", (CASE,), raising=False)
+    write_archive(history)
+    report = retrieval_eval.evaluate(history, Hybrid(), split="public", limit=3, repeats=1)
+    assert report["cases"][0]["corpus"] == "public"
+    assert report["summary"]["public"]["hybrid"]["complete_functions"] == {"window": 1, "ast": 1, "linked-ast": 1}
+    assert report["summary"]["public"]["hybrid"]["context_bytes"]["linked-ast"] == len(SOURCE)
+    assert "holdout" not in report["summary"]
+
+
+def test_identical_anchors_only_ast_contains_whole_target():
+    long_source = (b"def actual_target():\n" + b"    value = 123\n" * 50 + b"    return value\n"
+                   + b"#irrelevant\n"*1600)
+    files = {PATH: Blob("100644", long_source)}
+    matches = [{"path": PATH, "matches": [{"line": 1}]}]
+    result = retrieval_eval.score(CASE, files, matches, limit=3)
+    assert result["function_anchor_hits"] == 1
+    assert result["complete_functions"] == {"window": 0, "ast": 1, "linked-ast": 1}
+    assert not any(retrieval_eval.score(CASE, files, [], limit=3)["complete_functions"].values())
+
+
+@pytest.mark.parametrize(("split", "count"), [("context-holdout", 4), ("broad_holdout", 6)])
+def test_existing_repair_splits_are_also_available_to_offline_context_scoring(tmp_path, split, count):
+    report = retrieval_eval.evaluate(tmp_path, Hybrid(), split=split, repeats=1)
+    assert report["missing_snapshots"] == count
+    assert {r["corpus"] for r in report["cases"]} == {split}
+    assert not set(r["case"] for r in report["cases"]).intersection(c.name for c in retrieval_eval.PUBLIC_CASES)
+
+
+def test_offline_context_uses_the_same_test_directory_mapping_as_repairs(tmp_path):
+    from dataclasses import replace
+    write_archive(tmp_path)
+    with zipfile.ZipFile(tmp_path / "archives" / (UPSTREAM.before + ".zip"), "a") as z:
+        z.writestr("example/testing/test_groups.py", b"def test_pinned(): pass")
+    _, tests, _ = retrieval_eval.cached_snapshot(tmp_path, replace(UPSTREAM, test_directory="testing"))
+    assert tests["tests/test_groups.py"].raw == b"def test_pinned(): pass"
+
+
+def test_lost_complete_functions_fail_a_frozen_context_baseline(baseline):
+    trial = baseline["cases"][0]["modes"]["hybrid"]
+    trial["covered_symbols"] = {"window": list(trial["matched_functions"]), "ast": list(trial["matched_functions"])}
+    candidate = deepcopy(baseline)
+    candidate["cases"][0]["modes"]["hybrid"]["covered_symbols"]["ast"].clear()
+    result = retrieval_eval.compare_baseline(candidate, baseline)
+    assert result["status"] == "regressed" and result["failed_cases"] == [CASE.name]
+    assert result["regressions"][0]["lost_context"]["ast"][0]["function"] == "actual_target"
+
+
 def test_offline_missing_snapshot_is_reported_without_retrieval(history):
     hybrid = Hybrid()
     report = retrieval_eval.evaluate(history, hybrid, split="holdout")

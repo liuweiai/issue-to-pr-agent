@@ -1,0 +1,1051 @@
+{
+  "schema_version": 2,
+  "split": "broad_holdout",
+  "top_k": 3,
+  "repeats": 3,
+  "method": {
+    "query": "Historical Issue title and body, with source targets and oracle excluded.",
+    "recall": "Micro-average across independently labeled targets in the top-k source results.",
+    "function_anchor": "At least one returned line is inside the labeled AST function definition.",
+    "complete_functions": "Top-k sources only, identical anchors and per-file byte budget. Counts fully included definitions, not end-to-end repairs.",
+    "context_bytes": "UTF-8 bytes of top-k source excerpts per case, excluding tests, prompt and retries.",
+    "snapshot_sha256": "Canonical hash of selected source and test paths, modes and file contents.",
+    "query_ms": "Wall time per direct retrieval call, including vector index construction on cache misses. Includes query embedding; excludes archive loading, MCP transport, repair LLM calls and tests.",
+    "p95": "Nearest-rank 95th percentile across repeated query timings.",
+    "response_bytes": "Canonical JSON size of results, source and tests lists, excluding metadata."
+  },
+  "evaluated": 6,
+  "missing_snapshots": 0,
+  "cases": [
+    {
+      "case": "semver-build-only-patch",
+      "corpus": "broad_holdout",
+      "reference": "https://github.com/python-semver/python-semver/pull/469",
+      "repository": "python-semver/python-semver",
+      "base_sha": "6adf8765f6e21910f1f0c13151ce84f32f8d431d",
+      "query": "A patch release keeps its version number when only build metadata is set\nWhen requesting the next patch version of 2.4.7+nightly, the result should be 2.4.8. An actual prerelease such as 2.4.7-rc.2+nightly should still finalize to 2.4.7.\n",
+      "targets": {
+        "files": [
+          "src/semver/version.py"
+        ],
+        "functions": [
+          {
+            "path": "src/semver/version.py",
+            "function": "Version.next_version"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "b1716695743bc2bb81b5786f55fe179ee8920c8bed3f0c3bf6ff42005e156f85",
+      "snapshot_sha256": "84eb4690e13e6e2285fef06fefe1ea53aec4630e58dd51875bb83f12603ecb0c",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/semver/version.py",
+            "src/semver/_deprecated.py",
+            "src/semver/cli.py"
+          ],
+          "matched_files": [
+            "src/semver/version.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/semver/version.py",
+              "function": "Version.next_version"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [],
+            "ast": [
+              {
+                "path": "src/semver/version.py",
+                "function": "Version.next_version"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "src/semver/version.py",
+                "function": "Version.next_version"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 21948,
+            "ast": 27834,
+            "linked-ast": 25511
+          },
+          "query_ms": [
+            14.879,
+            15.616,
+            16.873
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 4211,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/semver/version.py",
+            "src/semver/_deprecated.py",
+            "src/semver/cli.py"
+          ],
+          "matched_files": [
+            "src/semver/version.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/semver/version.py",
+              "function": "Version.next_version"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [],
+            "ast": [
+              {
+                "path": "src/semver/version.py",
+                "function": "Version.next_version"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "src/semver/version.py",
+                "function": "Version.next_version"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 21948,
+            "ast": 27834,
+            "linked-ast": 25511
+          },
+          "query_ms": [
+            267.107,
+            56.564,
+            55.579
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 218,
+              "embedding_ms": 32,
+              "vector_search_ms": 33
+            },
+            {
+              "index_ms": 6,
+              "embedding_ms": 0,
+              "vector_search_ms": 35
+            },
+            {
+              "index_ms": 6,
+              "embedding_ms": 0,
+              "vector_search_ms": 34
+            }
+          ],
+          "response_bytes": 3958,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 141,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "semver-prerelease-token-reset",
+      "corpus": "broad_holdout",
+      "reference": "https://github.com/python-semver/python-semver/pull/472",
+      "repository": "python-semver/python-semver",
+      "base_sha": "6adf8765f6e21910f1f0c13151ce84f32f8d431d",
+      "query": "Changing the prerelease label continues the old series\nFor a release candidate of 3.2.1, requesting the next prerelease under a different label should start that label at sequence number 1. Using the same label should increment the existing number. Build metadata should not carry across the label change.\n",
+      "targets": {
+        "files": [
+          "src/semver/version.py"
+        ],
+        "functions": [
+          {
+            "path": "src/semver/version.py",
+            "function": "Version.next_version"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "b1716695743bc2bb81b5786f55fe179ee8920c8bed3f0c3bf6ff42005e156f85",
+      "snapshot_sha256": "84eb4690e13e6e2285fef06fefe1ea53aec4630e58dd51875bb83f12603ecb0c",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/semver/version.py",
+            "src/semver/_deprecated.py",
+            "src/semver/cli.py"
+          ],
+          "matched_files": [
+            "src/semver/version.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/semver/version.py",
+              "function": "Version.next_version"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [],
+            "ast": [
+              {
+                "path": "src/semver/version.py",
+                "function": "Version.next_version"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "src/semver/version.py",
+                "function": "Version.next_version"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 20684,
+            "ast": 23369,
+            "linked-ast": 21433
+          },
+          "query_ms": [
+            15.681,
+            12.397,
+            15.323
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 4193,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/semver/version.py",
+            "src/semver/__about__.py",
+            "src/semver/_deprecated.py"
+          ],
+          "matched_files": [
+            "src/semver/version.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 1,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": []
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 0
+          },
+          "context_bytes": {
+            "window": 16192,
+            "ast": 17836,
+            "linked-ast": 16355
+          },
+          "query_ms": [
+            59.764,
+            46.349,
+            46.573
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 6,
+              "embedding_ms": 0,
+              "vector_search_ms": 39
+            },
+            {
+              "index_ms": 5,
+              "embedding_ms": 0,
+              "vector_search_ms": 28
+            },
+            {
+              "index_ms": 4,
+              "embedding_ms": 0,
+              "vector_search_ms": 31
+            }
+          ],
+          "response_bytes": 3864,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 141,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            true,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "wcwidth-center-parity",
+      "corpus": "broad_holdout",
+      "reference": "https://github.com/jquast/wcwidth/pull/188",
+      "repository": "jquast/wcwidth",
+      "base_sha": "3bf7ba58bf54e4234c087bf6a46274c18af1f5cf",
+      "query": "Center alignment puts the extra padding column on the wrong side\nFor plain ASCII output, terminal-column centering should agree with Python's str.center for both odd and even target widths. This matters when aligning tabular content and using a visible fill character. Centering double-width text should still use terminal columns.\n",
+      "targets": {
+        "files": [
+          "wcwidth/wcwidth.py"
+        ],
+        "functions": [
+          {
+            "path": "wcwidth/wcwidth.py",
+            "function": "center"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "c9dee05a483c14b1dcf870fe2811ea5617c709633170028f5808e3a72d0d4789",
+      "snapshot_sha256": "c77f3d34ef1de8ca859f07965efa7071520dc766c7f10848238e14c5407ad8f3",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "wcwidth/wcwidth.py",
+            "wcwidth/textwrap.py",
+            "wcwidth/control_codes.py"
+          ],
+          "matched_files": [
+            "wcwidth/wcwidth.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "wcwidth/wcwidth.py",
+              "function": "center"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [
+              {
+                "path": "wcwidth/wcwidth.py",
+                "function": "center"
+              }
+            ],
+            "ast": [
+              {
+                "path": "wcwidth/wcwidth.py",
+                "function": "center"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "wcwidth/wcwidth.py",
+                "function": "center"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 1,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 12745,
+            "ast": 22377,
+            "linked-ast": 26399
+          },
+          "query_ms": [
+            69.252,
+            79.754,
+            71.102
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3709,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "wcwidth/wcwidth.py",
+            "wcwidth/textwrap.py",
+            "wcwidth/control_codes.py"
+          ],
+          "matched_files": [
+            "wcwidth/wcwidth.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "wcwidth/wcwidth.py",
+              "function": "center"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [
+              {
+                "path": "wcwidth/wcwidth.py",
+                "function": "center"
+              }
+            ],
+            "ast": [
+              {
+                "path": "wcwidth/wcwidth.py",
+                "function": "center"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "wcwidth/wcwidth.py",
+                "function": "center"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 1,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 12745,
+            "ast": 22377,
+            "linked-ast": 26399
+          },
+          "query_ms": [
+            448.028,
+            125.458,
+            101.848
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 305,
+              "embedding_ms": 130,
+              "vector_search_ms": 50
+            },
+            {
+              "index_ms": 5,
+              "embedding_ms": 0,
+              "vector_search_ms": 36
+            },
+            {
+              "index_ms": 6,
+              "embedding_ms": 0,
+              "vector_search_ms": 36
+            }
+          ],
+          "response_bytes": 3635,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 267,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "wcwidth-oversized-prefix",
+      "corpus": "broad_holdout",
+      "reference": "https://github.com/jquast/wcwidth/pull/228",
+      "repository": "jquast/wcwidth",
+      "base_sha": "d1c99feafdec64bc2757cecf9910cdba929304d5",
+      "query": "Measuring a string with a longer character limit raises IndexError\nThe optional POSIX character limit in both generic and terminal-specific string measurement should cap the measured prefix. If the limit exceeds the input length, measure the whole string, including double-width characters. A smaller limit should still truncate the prefix.\n",
+      "targets": {
+        "files": [
+          "wcwidth/_wcswidth.py"
+        ],
+        "functions": [
+          {
+            "path": "wcwidth/_wcswidth.py",
+            "function": "wcswidth"
+          },
+          {
+            "path": "wcwidth/_wcswidth.py",
+            "function": "wcstwidth"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "78c678c06e284087b7ce4cdf4477f84d64aa67983fde2578f99c5373171ece9f",
+      "snapshot_sha256": "e56c11df665313f3a37d6c1843b6b2daff253f6260e124117c3b9baeef33913c",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "wcwidth/_width.py",
+            "wcwidth/_constants.py",
+            "wcwidth/textwrap.py"
+          ],
+          "matched_files": [],
+          "matched_functions": [],
+          "file_hits": 0,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": []
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 0
+          },
+          "context_bytes": {
+            "window": 18192,
+            "ast": 24915,
+            "linked-ast": 24265
+          },
+          "query_ms": [
+            144.165,
+            162.385,
+            178.792
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 4306,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "wcwidth/_width.py",
+            "wcwidth/_wcswidth.py",
+            "wcwidth/textwrap.py"
+          ],
+          "matched_files": [
+            "wcwidth/_wcswidth.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "wcwidth/_wcswidth.py",
+              "function": "wcswidth"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [],
+            "ast": [
+              {
+                "path": "wcwidth/_wcswidth.py",
+                "function": "wcswidth"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "wcwidth/_wcswidth.py",
+                "function": "wcswidth"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 13976,
+            "ast": 27152,
+            "linked-ast": 24574
+          },
+          "query_ms": [
+            2526.804,
+            228.343,
+            315.464
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 2224,
+              "embedding_ms": 557,
+              "vector_search_ms": 103
+            },
+            {
+              "index_ms": 9,
+              "embedding_ms": 0,
+              "vector_search_ms": 68
+            },
+            {
+              "index_ms": 10,
+              "embedding_ms": 0,
+              "vector_search_ms": 86
+            }
+          ],
+          "response_bytes": 4074,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 1643,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "more-itertools-reversed-slice",
+      "corpus": "broad_holdout",
+      "reference": "https://github.com/more-itertools/more-itertools/releases/tag/v11.0.0",
+      "repository": "more-itertools/more-itertools",
+      "base_sha": "8c1a6ef241b51ff055e89219f050ccf4f15f37f6",
+      "query": "Slicing a numeric range backwards loses elements\nA range over non-integer numbers should follow the same indexing rules as a built-in range. A slice with a negative stride, including omitted endpoints, should select the same positions as applying that slice to the materialized list without changing the original range.\n",
+      "targets": {
+        "files": [
+          "more_itertools/more.py"
+        ],
+        "functions": [
+          {
+            "path": "more_itertools/more.py",
+            "function": "numeric_range.__getitem__"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "b092866706a4155350b7ec234c4d49b16158928de80701311913bfcba09db290",
+      "snapshot_sha256": "9cb9c42c20370214de47bbcbb2df70cbb7a734f903403e23afc06c1e688ad42a",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "more_itertools/more.py",
+            "more_itertools/recipes.py"
+          ],
+          "matched_files": [
+            "more_itertools/more.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 1,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": []
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 0
+          },
+          "context_bytes": {
+            "window": 10539,
+            "ast": 16913,
+            "linked-ast": 11126
+          },
+          "query_ms": [
+            151.575,
+            116.476,
+            120.635
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 2689,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "more_itertools/more.py",
+            "more_itertools/recipes.py"
+          ],
+          "matched_files": [
+            "more_itertools/more.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 1,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": []
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 0
+          },
+          "context_bytes": {
+            "window": 10493,
+            "ast": 16755,
+            "linked-ast": 11185
+          },
+          "query_ms": [
+            1439.215,
+            249.992,
+            193.873
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 1278,
+              "embedding_ms": 324,
+              "vector_search_ms": 67
+            },
+            {
+              "index_ms": 5,
+              "embedding_ms": 0,
+              "vector_search_ms": 97
+            },
+            {
+              "index_ms": 7,
+              "embedding_ms": 0,
+              "vector_search_ms": 77
+            }
+          ],
+          "response_bytes": 2736,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 1246,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "more-itertools-reversed-empty",
+      "corpus": "broad_holdout",
+      "reference": "https://github.com/more-itertools/more-itertools/releases/tag/v11.1.0",
+      "repository": "more-itertools/more-itertools",
+      "base_sha": "247e15b3a489d5805375c95dfa79486c9bd0eb1b",
+      "query": "Reversing an empty numeric range raises IndexError\nA numeric range with a start below its stop and a negative step is empty. Calling reversed on an empty range should return an empty iterator as it does for a built-in range. Reversing a non-empty range should still yield values in reverse order.\n",
+      "targets": {
+        "files": [
+          "more_itertools/more.py"
+        ],
+        "functions": [
+          {
+            "path": "more_itertools/more.py",
+            "function": "numeric_range.__reversed__"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "bfd44f0fbf9de6fd945445256700cedc6bdf35d018ac458955f82dc7eb1e17b0",
+      "snapshot_sha256": "86cd5a7b1aa1ef9e86792c77834b955dc5456b2bcb81f7b8c65682c740991af7",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "more_itertools/more.py",
+            "more_itertools/recipes.py",
+            "more_itertools/__init__.py"
+          ],
+          "matched_files": [
+            "more_itertools/more.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "more_itertools/more.py",
+              "function": "numeric_range.__reversed__"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [
+              {
+                "path": "more_itertools/more.py",
+                "function": "numeric_range.__reversed__"
+              }
+            ],
+            "ast": [
+              {
+                "path": "more_itertools/more.py",
+                "function": "numeric_range.__reversed__"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "more_itertools/more.py",
+                "function": "numeric_range.__reversed__"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 1,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 9951,
+            "ast": 14336,
+            "linked-ast": 10961
+          },
+          "query_ms": [
+            54.523,
+            54.301,
+            90.75
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 2449,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "more_itertools/more.py",
+            "more_itertools/recipes.py",
+            "more_itertools/__init__.py"
+          ],
+          "matched_files": [
+            "more_itertools/more.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "more_itertools/more.py",
+              "function": "numeric_range.__reversed__"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [
+              {
+                "path": "more_itertools/more.py",
+                "function": "numeric_range.__reversed__"
+              }
+            ],
+            "ast": [
+              {
+                "path": "more_itertools/more.py",
+                "function": "numeric_range.__reversed__"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "more_itertools/more.py",
+                "function": "numeric_range.__reversed__"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 1,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 9951,
+            "ast": 14336,
+            "linked-ast": 10961
+          },
+          "query_ms": [
+            543.944,
+            95.939,
+            144.098
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 452,
+              "embedding_ms": 51,
+              "vector_search_ms": 37
+            },
+            {
+              "index_ms": 6,
+              "embedding_ms": 0,
+              "vector_search_ms": 36
+            },
+            {
+              "index_ms": 11,
+              "embedding_ms": 0,
+              "vector_search_ms": 52
+            }
+          ],
+          "response_bytes": 2463,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "hashed-token-512-v1",
+            "embedding_kind": "hashed_tokens",
+            "index_cache_hit": true,
+            "indexed_chunks": 532,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    }
+  ],
+  "summary": {
+    "all": {
+      "keyword": {
+        "cases": 6,
+        "target_files": 6,
+        "file_hits": 5,
+        "target_functions": 7,
+        "function_anchor_hits": 4,
+        "complete_functions": {
+          "window": 2,
+          "ast": 4,
+          "linked-ast": 4
+        },
+        "context_bytes": {
+          "window": 94059,
+          "ast": 129744,
+          "linked-ast": 119695
+        },
+        "file_recall_at_k": 0.8333333333333334,
+        "function_anchor_recall_at_k": 0.5714285714285714,
+        "median_query_ms": 70.17699999999999,
+        "p95_query_ms": 178.792,
+        "mean_response_bytes": 3593
+      },
+      "hybrid": {
+        "cases": 6,
+        "target_files": 6,
+        "file_hits": 6,
+        "target_functions": 7,
+        "function_anchor_hits": 4,
+        "complete_functions": {
+          "window": 2,
+          "ast": 4,
+          "linked-ast": 4
+        },
+        "context_bytes": {
+          "window": 85305,
+          "ast": 126290,
+          "linked-ast": 114985
+        },
+        "file_recall_at_k": 1.0,
+        "function_anchor_recall_at_k": 0.5714285714285714,
+        "median_query_ms": 168.9855,
+        "p95_query_ms": 2526.804,
+        "mean_response_bytes": 3455,
+        "cache_hit_queries": 13,
+        "p95_cache_hit_query_ms": 315.464
+      }
+    },
+    "broad_holdout": {
+      "keyword": {
+        "cases": 6,
+        "target_files": 6,
+        "file_hits": 5,
+        "target_functions": 7,
+        "function_anchor_hits": 4,
+        "complete_functions": {
+          "window": 2,
+          "ast": 4,
+          "linked-ast": 4
+        },
+        "context_bytes": {
+          "window": 94059,
+          "ast": 129744,
+          "linked-ast": 119695
+        },
+        "file_recall_at_k": 0.8333333333333334,
+        "function_anchor_recall_at_k": 0.5714285714285714,
+        "median_query_ms": 70.17699999999999,
+        "p95_query_ms": 178.792,
+        "mean_response_bytes": 3593
+      },
+      "hybrid": {
+        "cases": 6,
+        "target_files": 6,
+        "file_hits": 6,
+        "target_functions": 7,
+        "function_anchor_hits": 4,
+        "complete_functions": {
+          "window": 2,
+          "ast": 4,
+          "linked-ast": 4
+        },
+        "context_bytes": {
+          "window": 85305,
+          "ast": 126290,
+          "linked-ast": 114985
+        },
+        "file_recall_at_k": 1.0,
+        "function_anchor_recall_at_k": 0.5714285714285714,
+        "median_query_ms": 168.9855,
+        "p95_query_ms": 2526.804,
+        "mean_response_bytes": 3455,
+        "cache_hit_queries": 13,
+        "p95_cache_hit_query_ms": 315.464
+      }
+    }
+  }
+}

@@ -22,6 +22,7 @@ from .context_holdout import CONTEXT_HOLDOUT, FOLLOWUP_QUERIES
 from .control import trace_timing
 from .core import AgentError, Blob, MAX_REPO_BYTES, Profile, Repository, archive, capture, safe_path
 from .history_cases import CASES, HOLDOUT
+from .public_cases import PUBLIC_CASES
 from .mcp_server import MCPRepositorySearch
 from .runner import DockerRunner
 from .workflow import MAX_ATTEMPTS, Workflow
@@ -60,10 +61,23 @@ def upstream_files(root, upstream, revision):
         url = f"https://codeload.github.com/{upstream.repository}/zip/{revision}"
         with urllib.request.urlopen(url, timeout=35) as response:
             raw = response.read(MAX_REPO_BYTES + 1)
-        if len(raw) > MAX_REPO_BYTES:
-            raise AgentError("upstream archive exceeds download limit")
     else:
-        raw = cache.read_bytes()
+        with cache.open("rb") as handle:
+            raw = handle.read(MAX_REPO_BYTES + 1)
+    files = archive_files(upstream, revision, raw)
+    if revision in HUMANIZE_WHEELS:
+        for name, blob in humanize_build_artifacts(root, revision).items():
+            files.setdefault(name, blob)
+    if not cache.exists():
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_bytes(raw)
+    return files, hashlib.sha256(raw).hexdigest()
+
+
+def archive_files(upstream, revision, raw):
+    """Select the same pinned files for replay and offline search, without network access."""
+    if len(raw) > MAX_REPO_BYTES:
+        raise AgentError("upstream archive exceeds download limit")
     files = {}
     tests = {f"{upstream.test_directory}/{name}": f"tests/{name}"
              for name in (*upstream.original_tests, "__init__.py", "conftest.py")}
@@ -77,8 +91,9 @@ def upstream_files(root, upstream, revision):
         }
     fixture_links = {path: source for source, path in fixture_sources.items()}
     seen_links = set()
+    total = 0
     with zipfile.ZipFile(io.BytesIO(raw)) as source:
-        if source.comment.decode("ascii") != revision:
+        if source.comment != revision.encode("ascii"):
             raise AgentError("upstream archive does not declare the pinned commit")
         for entry in source.infolist():
             _, _, path = entry.filename.partition("/")
@@ -96,20 +111,13 @@ def upstream_files(root, upstream, revision):
             elif entry.is_dir() or not (path.startswith(upstream.source) or path in tests):
                 continue
             path = tests.get(path, path)
-            if not safe_path(path) or path in files or entry.file_size > MAX_REPO_BYTES:
+            total += entry.file_size
+            if not safe_path(path) or path in files or total > MAX_REPO_BYTES:
                 raise AgentError("unsupported upstream archive entry")
             files[path] = Blob("100644", source.read(entry))
     if seen_links != fixture_links.keys() or not seen_links <= files.keys():
         raise AgentError("missing link or target in the pinned upstream test fixtures")
-    if sum(len(blob.raw) for blob in files.values()) > MAX_REPO_BYTES:
-        raise AgentError("upstream source exceeds snapshot limit")
-    if revision in HUMANIZE_WHEELS:
-        for name, blob in humanize_build_artifacts(root, revision).items():
-            files.setdefault(name, blob)
-    if not cache.exists():
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_bytes(raw)
-    return files, hashlib.sha256(raw).hexdigest()
+    return files
 
 
 def local_snapshot(directory, files, upstream_sha):
@@ -205,7 +213,11 @@ def replay_case(case, profile, image, base, files, runner, state, mode, adaptive
         "model_calls": task["attempts"] - scripted_attempts, "focused_search": bool(task.get("search_used")),
         "focused_context": {"strategy": followup["context_strategy"],
                             "function_coverage": symbol_hits(case, files, [followup])} if followup else None,
-        "clarification": task["status"] == "needs_human" and bool(task.get("clarification")),
+        "clarification": bool(task.get("clarification")),
+        "usage_complete": len(usages) == task["attempts"] and task["attempts"] > scripted_attempts and all(
+            u.get("provider") == "fixed_followup" or (
+                type(u.get("input_tokens")) is int and u["input_tokens"] > 0
+                and type(u.get("output_tokens")) is int and u["output_tokens"] >= 0) for u in usages),
         "input_tokens": sum(u.get("input_tokens") or 0 for u in usages),
         "output_tokens": sum(u.get("output_tokens") or 0 for u in usages),
         "review_ms": review_ms, "timing": trace_timing(spans), "trace_id": task["id"],
@@ -215,26 +227,60 @@ def replay_case(case, profile, image, base, files, runner, state, mode, adaptive
     }
 
 
+def public_report(report):
+    """Project our generated history report onto measurements, omitting raw errors and trace locations."""
+    def pick(record, names):
+        return {name: record[name] for name in names.split() if name in record}
+
+    data = pick(report, "schema_version model jobs split k action_budget search_protocol candidate_mode "
+                        "eligible modes gate comparison")
+    if "model_preflight" in report:
+        data["model_preflight"] = pick(report["model_preflight"], "status reason http_status")
+    data["cases"] = []
+    for row in report["cases"]:
+        case = pick(row, "case reference old_sha fixed_sha old_zip_sha256 fixed_zip_sha256 "
+                         "old_original_tests old_oracle fixed_oracle eligible corpus followup_query")
+        case["trials"] = [
+            pick(trial, "mode repeat passed status stop original_tests_passed independent_check actions "
+                        "first_recall_at_1 first_recall_at_3 final_context_recall function_coverage "
+                        "initial_context_function_coverage model_calls focused_search focused_context "
+                        "clarification usage_complete input_tokens output_tokens review_ms timing")
+            for trial in row["trials"]
+        ]
+        data["cases"].append(case)
+    return data
+
+
+def select_cases(split, case_names=()):
+    corpus = {"dev": CASES, "holdout": HOLDOUT, "context-holdout": CONTEXT_HOLDOUT,
+              "all": CASES + HOLDOUT, "public": PUBLIC_CASES}[split]
+    cases = [case for case in corpus if not case_names or case.name in case_names]
+    if not cases or set(case_names).difference(case.name for case in cases):
+        raise AgentError("unrecognized historical case")
+    return cases
+
+
 def replay_history(root, case_names=(), jobs=2, verify_only=False, progress=None, *,
                    split="dev", k=1, compare_context=False, candidate_context="focused-ast",
-                   fixed_followup=False):
+                   fixed_followup=False, baseline_context="window"):
     if fixed_followup and (split != "context-holdout" or not compare_context or candidate_context != "focused-ast"
-                           or verify_only):
+                           or baseline_context != "window" or verify_only):
         raise AgentError("fixed follow-up requires the context holdout and a window vs focused-ast repair comparison")
-    corpus = {"dev": CASES, "holdout": HOLDOUT, "context-holdout": CONTEXT_HOLDOUT,
-              "all": CASES + HOLDOUT}[split]
-    cases = [case for case in corpus if not case_names or case.name in case_names]
-    if set(case_names).difference(case.name for case in cases):
-        raise AgentError("unrecognized historical case")
+    if compare_context and baseline_context == candidate_context:
+        raise AgentError("choose two different context strategies")
+    if not compare_context and baseline_context != "window":
+        raise AgentError("--baseline-context requires --compare-context")
+    cases = select_cases(split, case_names)
     runner = DockerRunner()
-    variants = (("window", True, "window"), (candidate_context, True, candidate_context)) if compare_context else (
-        ("fixed", False, "window"), ("adaptive", True, candidate_context))
+    variants = (
+        ((baseline_context, True, baseline_context), (candidate_context, True, candidate_context))
+        if compare_context else (("fixed", False, "window"), ("adaptive", True, candidate_context)))
     run = root.resolve() / uuid.uuid4().hex
     upstreams = {}
     for upstream in dict.fromkeys(case.upstream for case in cases):
         files, before_zip_sha = upstream_files(root, upstream, upstream.before)
         fixed, fixed_zip_sha = upstream_files(root, upstream, upstream.fixed)
-        directory = run / upstream.repository.split("/")[-1]
+        directory = run / (upstream.repository.split("/")[-1] + "-" + upstream.before[:12])
         repo = local_snapshot(directory / "repo", files, upstream.before)
         profile = Profile(repo.path, directory / "state.sqlite3", editable=(upstream.source,), test_timeout=55)
         base = repo.resolve("main")
@@ -249,6 +295,7 @@ def replay_history(root, case_names=(), jobs=2, verify_only=False, progress=None
 
     def run_case(index, case):
         profile, image, base, files, fixed, control, before_hash, fixed_hash = upstreams[case.upstream]
+        symbol_hits(case, files, [])
         old = oracle_report(case, runner, profile, image, files, {})
         new = oracle_report(case, runner, profile, image, fixed, {})
         eligible = (control["status"] == "passed" and old["status"] == "failed"
@@ -258,7 +305,8 @@ def replay_history(root, case_names=(), jobs=2, verify_only=False, progress=None
                "fixed_sha": case.upstream.fixed, "old_zip_sha256": before_hash, "fixed_zip_sha256": fixed_hash,
                "sandbox": image, "old_original_tests": control, "old_oracle": check_summary(old),
                "fixed_oracle": check_summary(new), "eligible": eligible,
-               "corpus": "context-holdout" if case in CONTEXT_HOLDOUT else "holdout" if case in HOLDOUT else "dev",
+               "corpus": "public" if case in PUBLIC_CASES else "context-holdout" if case in CONTEXT_HOLDOUT
+               else "holdout" if case in HOLDOUT else "dev",
                "trials": []}
         followup_query = FOLLOWUP_QUERIES[case.name] if fixed_followup else None
         if followup_query:
@@ -294,7 +342,8 @@ def replay_history(root, case_names=(), jobs=2, verify_only=False, progress=None
             modes[mode] = {"resolved": resolved, "trials": len(trials),
                            "pass_power_k_cases": sum(len(items) == k and all(items) for items in by_case.values()),
                            "function_coverage": {"shown": covered, "targets": targets},
-                           "tokens_per_resolved_trial": round(total_tokens / resolved) if resolved else None,
+                           "tokens_per_resolved_trial": round(total_tokens / resolved)
+                           if resolved and all(t.get("usage_complete", True) for t in trials) else None,
                            "first_recall_at_1": statistics.mean(t["first_recall_at_1"] for t in trials),
                            "first_recall_at_3": statistics.mean(t["first_recall_at_3"] for t in trials),
                            "final_context_recall": statistics.mean(t["final_context_recall"] for t in trials),

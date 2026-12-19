@@ -1,0 +1,30 @@
+{
+  "scope": "local signed deliveries; simulated GitHub and planner; live lease expiry, MCP and Docker",
+  "webhook": {
+    "requests": 24,
+    "accepted": 24,
+    "deliveries": 8,
+    "tasks": 1,
+    "jobs": 1
+  },
+  "crash": {
+    "exit_code": 17,
+    "budget_used": 1,
+    "model_results": 0
+  },
+  "recovery": {
+    "early_claims": 0,
+    "wait_for_expiry_seconds": 56.474,
+    "same_deadline": true,
+    "new_lease": true,
+    "budget_used": 2,
+    "model_dispatches": [
+      1,
+      2
+    ],
+    "status": "pending_approval",
+    "pytest_status": "passed",
+    "publication_attempts": 0,
+    "jobs": 0
+  }
+}

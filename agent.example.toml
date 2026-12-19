@@ -10,3 +10,5 @@ test_timeout = 35
 model = "deepseek-flash"
 retrieval_mode = "hybrid"
 embedding_model = "hash"
+recall_merged = false
+context_strategy = "focused-ast"

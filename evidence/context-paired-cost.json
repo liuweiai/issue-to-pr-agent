@@ -1,0 +1,269 @@
+{
+  "model": "deepseek-flash",
+  "split": "context-holdout",
+  "runs": {
+    "natural": {
+      "baseline": "window",
+      "candidate": "focused-ast",
+      "pairs": 8,
+      "outcomes": {
+        "both": 1,
+        "neither": 6,
+        "candidate_only": 0,
+        "baseline_only": 1
+      },
+      "modes": {
+        "window": {
+          "trials": 8,
+          "resolved": 2,
+          "input_tokens": 186387,
+          "output_tokens": 3022,
+          "usage_complete": true,
+          "total_tokens": 189409,
+          "tokens_per_resolved": 94704,
+          "estimated_usd": 0.0595425,
+          "usd_per_resolved": 0.02977125,
+          "breakdown": {
+            "PatchPolicyViolation": 3,
+            "ContextActionPolicyViolation": 1,
+            "independent_check_failed": 2,
+            "resolved": 2
+          }
+        },
+        "focused-ast": {
+          "trials": 8,
+          "resolved": 1,
+          "input_tokens": 225492,
+          "output_tokens": 3907,
+          "usage_complete": true,
+          "total_tokens": 229399,
+          "tokens_per_resolved": 229399,
+          "estimated_usd": 0.072336,
+          "usd_per_resolved": 0.072336,
+          "breakdown": {
+            "PatchPolicyViolation": 2,
+            "ContextActionPolicyViolation": 2,
+            "independent_check_failed": 3,
+            "resolved": 1
+          }
+        }
+      },
+      "delta": {
+        "resolved": -1,
+        "total_tokens": 39990,
+        "tokens_per_resolved": 134695,
+        "estimated_usd": 0.0127935,
+        "usd_per_resolved": 0.04256475
+      },
+      "rows": [
+        {
+          "case": "click-enum-help-default",
+          "repeat": 1,
+          "outcome": "neither",
+          "results": {
+            "window": "PatchPolicyViolation",
+            "focused-ast": "PatchPolicyViolation"
+          }
+        },
+        {
+          "case": "click-enum-help-default",
+          "repeat": 2,
+          "outcome": "neither",
+          "results": {
+            "window": "PatchPolicyViolation",
+            "focused-ast": "PatchPolicyViolation"
+          }
+        },
+        {
+          "case": "click-flag-envvar-mismatch",
+          "repeat": 1,
+          "outcome": "neither",
+          "results": {
+            "window": "ContextActionPolicyViolation",
+            "focused-ast": "ContextActionPolicyViolation"
+          }
+        },
+        {
+          "case": "click-flag-envvar-mismatch",
+          "repeat": 2,
+          "outcome": "neither",
+          "results": {
+            "window": "independent_check_failed",
+            "focused-ast": "independent_check_failed"
+          }
+        },
+        {
+          "case": "pluggy-wrapper-stop-iteration",
+          "repeat": 1,
+          "outcome": "neither",
+          "results": {
+            "window": "independent_check_failed",
+            "focused-ast": "independent_check_failed"
+          }
+        },
+        {
+          "case": "pluggy-wrapper-stop-iteration",
+          "repeat": 2,
+          "outcome": "neither",
+          "results": {
+            "window": "PatchPolicyViolation",
+            "focused-ast": "independent_check_failed"
+          }
+        },
+        {
+          "case": "attrs-generator-field-transformer",
+          "repeat": 1,
+          "outcome": "baseline_only",
+          "results": {
+            "window": "resolved",
+            "focused-ast": "ContextActionPolicyViolation"
+          }
+        },
+        {
+          "case": "attrs-generator-field-transformer",
+          "repeat": 2,
+          "outcome": "both",
+          "results": {
+            "window": "resolved",
+            "focused-ast": "resolved"
+          }
+        }
+      ],
+      "prices_usd_per_million": {
+        "input": 0.3,
+        "output": 1.2
+      }
+    },
+    "fixed": {
+      "baseline": "window",
+      "candidate": "focused-ast",
+      "pairs": 8,
+      "outcomes": {
+        "both": 0,
+        "neither": 4,
+        "candidate_only": 4,
+        "baseline_only": 0
+      },
+      "modes": {
+        "window": {
+          "trials": 8,
+          "resolved": 0,
+          "input_tokens": 136901,
+          "output_tokens": 3384,
+          "usage_complete": true,
+          "total_tokens": 140285,
+          "tokens_per_resolved": null,
+          "estimated_usd": 0.0451311,
+          "usd_per_resolved": null,
+          "breakdown": {
+            "ContextActionPolicyViolation": 4,
+            "PatchPolicyViolation": 1,
+            "independent_check_failed": 3
+          }
+        },
+        "focused-ast": {
+          "trials": 8,
+          "resolved": 4,
+          "input_tokens": 172689,
+          "output_tokens": 3060,
+          "usage_complete": true,
+          "total_tokens": 175749,
+          "tokens_per_resolved": 43937,
+          "estimated_usd": 0.0554787,
+          "usd_per_resolved": 0.013869675,
+          "breakdown": {
+            "resolved": 4,
+            "PatchPolicyViolation": 2,
+            "ReflectionLimit": 1,
+            "independent_check_failed": 1
+          }
+        }
+      },
+      "delta": {
+        "resolved": 4,
+        "total_tokens": 35464,
+        "tokens_per_resolved": null,
+        "estimated_usd": 0.0103476,
+        "usd_per_resolved": null
+      },
+      "rows": [
+        {
+          "case": "click-enum-help-default",
+          "repeat": 1,
+          "outcome": "candidate_only",
+          "results": {
+            "window": "ContextActionPolicyViolation",
+            "focused-ast": "resolved"
+          }
+        },
+        {
+          "case": "click-enum-help-default",
+          "repeat": 2,
+          "outcome": "candidate_only",
+          "results": {
+            "window": "PatchPolicyViolation",
+            "focused-ast": "resolved"
+          }
+        },
+        {
+          "case": "click-flag-envvar-mismatch",
+          "repeat": 1,
+          "outcome": "neither",
+          "results": {
+            "window": "ContextActionPolicyViolation",
+            "focused-ast": "PatchPolicyViolation"
+          }
+        },
+        {
+          "case": "click-flag-envvar-mismatch",
+          "repeat": 2,
+          "outcome": "neither",
+          "results": {
+            "window": "independent_check_failed",
+            "focused-ast": "ReflectionLimit"
+          }
+        },
+        {
+          "case": "pluggy-wrapper-stop-iteration",
+          "repeat": 1,
+          "outcome": "neither",
+          "results": {
+            "window": "independent_check_failed",
+            "focused-ast": "independent_check_failed"
+          }
+        },
+        {
+          "case": "pluggy-wrapper-stop-iteration",
+          "repeat": 2,
+          "outcome": "neither",
+          "results": {
+            "window": "independent_check_failed",
+            "focused-ast": "PatchPolicyViolation"
+          }
+        },
+        {
+          "case": "attrs-generator-field-transformer",
+          "repeat": 1,
+          "outcome": "candidate_only",
+          "results": {
+            "window": "ContextActionPolicyViolation",
+            "focused-ast": "resolved"
+          }
+        },
+        {
+          "case": "attrs-generator-field-transformer",
+          "repeat": 2,
+          "outcome": "candidate_only",
+          "results": {
+            "window": "ContextActionPolicyViolation",
+            "focused-ast": "resolved"
+          }
+        }
+      ],
+      "prices_usd_per_million": {
+        "input": 0.3,
+        "output": 1.2
+      }
+    }
+  }
+}

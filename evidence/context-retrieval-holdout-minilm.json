@@ -1,0 +1,669 @@
+{
+  "schema_version": 2,
+  "split": "context-holdout",
+  "top_k": 3,
+  "repeats": 3,
+  "method": {
+    "query": "Historical Issue title and body, with source targets and oracle excluded.",
+    "recall": "Micro-average across independently labeled targets in the top-k source results.",
+    "function_anchor": "At least one returned line is inside the labeled AST function definition.",
+    "complete_functions": "Top-k sources only, identical anchors and per-file byte budget. Counts fully included definitions, not end-to-end repairs.",
+    "context_bytes": "UTF-8 bytes of top-k source excerpts per case, excluding tests, prompt and retries.",
+    "snapshot_sha256": "Canonical hash of selected source and test paths, modes and file contents.",
+    "query_ms": "Wall time per direct retrieval call, including vector index construction on cache misses. Includes query embedding; excludes archive loading, MCP transport, repair LLM calls and tests.",
+    "p95": "Nearest-rank 95th percentile across repeated query timings.",
+    "response_bytes": "Canonical JSON size of results, source and tests lists, excluding metadata."
+  },
+  "evaluated": 4,
+  "missing_snapshots": 0,
+  "cases": [
+    {
+      "case": "click-enum-help-default",
+      "corpus": "context-holdout",
+      "reference": "https://github.com/pallets/click/pull/3004",
+      "repository": "pallets/click",
+      "base_sha": "fd183b2ced1cb5857784fe7fb22f4982f671f098",
+      "query": "Enum default in option help is rendered as a Python object\nA command whose option accepts enum members shows the default as a qualified enum object in --help. Show the member name in the default annotation. Keep normal invocation and choice validation working.\n",
+      "targets": {
+        "files": [
+          "src/click/core.py"
+        ],
+        "functions": [
+          {
+            "path": "src/click/core.py",
+            "function": "Option.get_help_extra"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "820094417f2a88e0a9b8db9538ae3ded23cd9009963386660ab4960f9b4e91de",
+      "snapshot_sha256": "93111ae59a61e90702b446741253e17fb7a91e82f88eb22680b79d03c60d0646",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/click/core.py",
+            "src/click/decorators.py",
+            "src/click/types.py"
+          ],
+          "matched_files": [
+            "src/click/core.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 1,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": []
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 0
+          },
+          "context_bytes": {
+            "window": 15213,
+            "ast": 27077,
+            "linked-ast": 27090
+          },
+          "query_ms": [
+            124.724,
+            107.351,
+            83.412
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 4216,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/click/core.py",
+            "src/click/decorators.py",
+            "src/click/exceptions.py"
+          ],
+          "matched_files": [
+            "src/click/core.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 1,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": []
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 0
+          },
+          "context_bytes": {
+            "window": 18651,
+            "ast": 28716,
+            "linked-ast": 30817
+          },
+          "query_ms": [
+            60422.519,
+            123.362,
+            137.041
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 60305,
+              "embedding_ms": 58534,
+              "vector_search_ms": 38
+            },
+            {
+              "index_ms": 5,
+              "embedding_ms": 0,
+              "vector_search_ms": 35
+            },
+            {
+              "index_ms": 6,
+              "embedding_ms": 0,
+              "vector_search_ms": 43
+            }
+          ],
+          "response_bytes": 3905,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+            "embedding_kind": "pretrained_local",
+            "index_cache_hit": true,
+            "indexed_chunks": 847,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "click-flag-envvar-mismatch",
+      "corpus": "context-holdout",
+      "reference": "https://github.com/pallets/click/pull/2956",
+      "repository": "pallets/click",
+      "base_sha": "fd183b2ced1cb5857784fe7fb22f4982f671f098",
+      "query": "Environment override activates a string-valued flag\nA flag with a string type and a configured activation value can be set through the environment. An exact match should activate the flag. A different nonempty value should leave it disabled, including a case-only mismatch. An explicit command-line flag must still work.\n",
+      "targets": {
+        "files": [
+          "src/click/core.py"
+        ],
+        "functions": [
+          {
+            "path": "src/click/core.py",
+            "function": "Option.resolve_envvar_value"
+          },
+          {
+            "path": "src/click/core.py",
+            "function": "Option.value_from_envvar"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "820094417f2a88e0a9b8db9538ae3ded23cd9009963386660ab4960f9b4e91de",
+      "snapshot_sha256": "93111ae59a61e90702b446741253e17fb7a91e82f88eb22680b79d03c60d0646",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/click/core.py",
+            "src/click/types.py",
+            "src/click/decorators.py"
+          ],
+          "matched_files": [
+            "src/click/core.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 1,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": []
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 0
+          },
+          "context_bytes": {
+            "window": 16023,
+            "ast": 26556,
+            "linked-ast": 22894
+          },
+          "query_ms": [
+            87.717,
+            141.707,
+            211.81
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3495,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/click/core.py",
+            "src/click/types.py",
+            "src/click/decorators.py"
+          ],
+          "matched_files": [
+            "src/click/core.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 1,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": []
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 0
+          },
+          "context_bytes": {
+            "window": 16780,
+            "ast": 25364,
+            "linked-ast": 22403
+          },
+          "query_ms": [
+            168.154,
+            245.025,
+            253.756
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 7,
+              "embedding_ms": 0,
+              "vector_search_ms": 42
+            },
+            {
+              "index_ms": 21,
+              "embedding_ms": 0,
+              "vector_search_ms": 60
+            },
+            {
+              "index_ms": 11,
+              "embedding_ms": 0,
+              "vector_search_ms": 71
+            }
+          ],
+          "response_bytes": 3486,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+            "embedding_kind": "pretrained_local",
+            "index_cache_hit": true,
+            "indexed_chunks": 847,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            true,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "pluggy-wrapper-stop-iteration",
+      "corpus": "context-holdout",
+      "reference": "https://github.com/pytest-dev/pluggy/pull/545",
+      "repository": "pytest-dev/pluggy",
+      "base_sha": "2b6dfd7cfe3e8ac36a473d465979c78bb3912d6f",
+      "query": "A hook wrapper changes the exception raised by a plugin\nA plugin hook raises StopIteration to signal exhaustion. Generator-style hook wrappers must still run their cleanup and the exception reaching the caller should remain StopIteration, including when two wrappers are registered.\n",
+      "targets": {
+        "files": [
+          "src/pluggy/_callers.py"
+        ],
+        "functions": [
+          {
+            "path": "src/pluggy/_callers.py",
+            "function": "_multicall"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "cbba1fcf5eda119b79a3534ba1faffbd4f53d88d383865b61b79361aaeb0df19",
+      "snapshot_sha256": "b128e1e8fcbb8d2110749479880165a9bc47b081fdc8ff91d7147dfb6772f478",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/pluggy/_manager.py",
+            "src/pluggy/_hooks.py",
+            "src/pluggy/_result.py"
+          ],
+          "matched_files": [],
+          "matched_functions": [],
+          "file_hits": 0,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": []
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 0
+          },
+          "context_bytes": {
+            "window": 15996,
+            "ast": 20215,
+            "linked-ast": 17079
+          },
+          "query_ms": [
+            27.199,
+            28.788,
+            24.386
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3619,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/pluggy/_hooks.py",
+            "src/pluggy/_manager.py",
+            "src/pluggy/_callers.py"
+          ],
+          "matched_files": [
+            "src/pluggy/_callers.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/pluggy/_callers.py",
+              "function": "_multicall"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [
+              {
+                "path": "src/pluggy/_callers.py",
+                "function": "_multicall"
+              }
+            ],
+            "ast": [
+              {
+                "path": "src/pluggy/_callers.py",
+                "function": "_multicall"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "src/pluggy/_callers.py",
+                "function": "_multicall"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 1,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 20473,
+            "ast": 26174,
+            "linked-ast": 23038
+          },
+          "query_ms": [
+            20375.99,
+            86.018,
+            78.695
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 20312,
+              "embedding_ms": 19942,
+              "vector_search_ms": 42
+            },
+            {
+              "index_ms": 6,
+              "embedding_ms": 0,
+              "vector_search_ms": 45
+            },
+            {
+              "index_ms": 8,
+              "embedding_ms": 0,
+              "vector_search_ms": 45
+            }
+          ],
+          "response_bytes": 3681,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+            "embedding_kind": "pretrained_local",
+            "index_cache_hit": true,
+            "indexed_chunks": 294,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "attrs-generator-field-transformer",
+      "corpus": "context-holdout",
+      "reference": "https://github.com/python-attrs/attrs/pull/1417",
+      "repository": "python-attrs/attrs",
+      "base_sha": "19943b775d40c018e844f2cb1728442f58112a3b",
+      "query": "Generator-based field selection loses generated attributes\nA class decorator accepts a field transformer that yields selected fields instead of returning a list. The yielded definitions must survive class creation in order and be used for the initializer and field introspection. Dropped fields must stay out of the initializer.\n",
+      "targets": {
+        "files": [
+          "src/attr/_make.py"
+        ],
+        "functions": [
+          {
+            "path": "src/attr/_make.py",
+            "function": "_transform_attrs"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "057a5476f71f13a62209b9e1aa48e412ca8d51d499d3a5143895c4331cc3a73c",
+      "snapshot_sha256": "ef50cd65b1c3a876a16992d39fc51d237efc8f3087515137a7ddd070103b9736",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/attr/_make.py",
+            "src/attr/_next_gen.py",
+            "src/attr/_funcs.py"
+          ],
+          "matched_files": [
+            "src/attr/_make.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 1,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": []
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 0
+          },
+          "context_bytes": {
+            "window": 14580,
+            "ast": 26813,
+            "linked-ast": 28191
+          },
+          "query_ms": [
+            70.904,
+            43.124,
+            36.774
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3284,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/attr/_make.py",
+            "src/attr/_next_gen.py",
+            "src/attr/exceptions.py"
+          ],
+          "matched_files": [
+            "src/attr/_make.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 1,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": []
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 0
+          },
+          "context_bytes": {
+            "window": 12033,
+            "ast": 21329,
+            "linked-ast": 19165
+          },
+          "query_ms": [
+            25378.96,
+            82.688,
+            81.768
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 25298,
+              "embedding_ms": 25109,
+              "vector_search_ms": 39
+            },
+            {
+              "index_ms": 5,
+              "embedding_ms": 0,
+              "vector_search_ms": 38
+            },
+            {
+              "index_ms": 6,
+              "embedding_ms": 0,
+              "vector_search_ms": 36
+            }
+          ],
+          "response_bytes": 3215,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+            "embedding_kind": "pretrained_local",
+            "index_cache_hit": true,
+            "indexed_chunks": 357,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    }
+  ],
+  "summary": {
+    "all": {
+      "keyword": {
+        "cases": 4,
+        "target_files": 4,
+        "file_hits": 3,
+        "target_functions": 5,
+        "function_anchor_hits": 0,
+        "complete_functions": {
+          "window": 0,
+          "ast": 0,
+          "linked-ast": 0
+        },
+        "context_bytes": {
+          "window": 61812,
+          "ast": 100661,
+          "linked-ast": 95254
+        },
+        "file_recall_at_k": 0.75,
+        "function_anchor_recall_at_k": 0.0,
+        "median_query_ms": 77.158,
+        "p95_query_ms": 211.81,
+        "mean_response_bytes": 3654
+      },
+      "hybrid": {
+        "cases": 4,
+        "target_files": 4,
+        "file_hits": 4,
+        "target_functions": 5,
+        "function_anchor_hits": 1,
+        "complete_functions": {
+          "window": 1,
+          "ast": 1,
+          "linked-ast": 1
+        },
+        "context_bytes": {
+          "window": 67937,
+          "ast": 101583,
+          "linked-ast": 95423
+        },
+        "file_recall_at_k": 1.0,
+        "function_anchor_recall_at_k": 0.2,
+        "median_query_ms": 152.5975,
+        "p95_query_ms": 60422.519,
+        "mean_response_bytes": 3572,
+        "cache_hit_queries": 9,
+        "p95_cache_hit_query_ms": 253.756
+      }
+    },
+    "context-holdout": {
+      "keyword": {
+        "cases": 4,
+        "target_files": 4,
+        "file_hits": 3,
+        "target_functions": 5,
+        "function_anchor_hits": 0,
+        "complete_functions": {
+          "window": 0,
+          "ast": 0,
+          "linked-ast": 0
+        },
+        "context_bytes": {
+          "window": 61812,
+          "ast": 100661,
+          "linked-ast": 95254
+        },
+        "file_recall_at_k": 0.75,
+        "function_anchor_recall_at_k": 0.0,
+        "median_query_ms": 77.158,
+        "p95_query_ms": 211.81,
+        "mean_response_bytes": 3654
+      },
+      "hybrid": {
+        "cases": 4,
+        "target_files": 4,
+        "file_hits": 4,
+        "target_functions": 5,
+        "function_anchor_hits": 1,
+        "complete_functions": {
+          "window": 1,
+          "ast": 1,
+          "linked-ast": 1
+        },
+        "context_bytes": {
+          "window": 67937,
+          "ast": 101583,
+          "linked-ast": 95423
+        },
+        "file_recall_at_k": 1.0,
+        "function_anchor_recall_at_k": 0.2,
+        "median_query_ms": 152.5975,
+        "p95_query_ms": 60422.519,
+        "mean_response_bytes": 3572,
+        "cache_hit_queries": 9,
+        "p95_cache_hit_query_ms": 253.756
+      }
+    }
+  }
+}

@@ -12,7 +12,8 @@ from .core import AgentError, capture
 
 def docker_env():
     return {key: value for key, value in os.environ.items()
-            if key.upper() not in {"GITHUB_TOKEN", "GITHUB_READ_TOKEN", "DEEPSEEK_API_KEY"}}
+            if key.upper() not in {"GITHUB_TOKEN", "GITHUB_READ_TOKEN", "DEEPSEEK_API_KEY",
+                                   "ISSUE_AGENT_WEBHOOK_SECRET"}}
 
 
 class DockerRunner:

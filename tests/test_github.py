@@ -53,8 +53,9 @@ def test_github_publish_and_recover_without_duplicate(tmp_path, monkeypatch):
         if endpoint == "/pulls":
             assert data["draft"] and data["head"] == ref and data["base"] == "main"
             result = {"number": 42, "html_url": "https://github.com/owner/demo/pull/42",
-                      "head": {"ref": ref, "sha": commit},
-                      "base": {"ref": "main", "repo": {"full_name": "owner/demo"}}, "body": data["body"]}
+                      "state": "open", "draft": True,
+                      "head": {"ref": ref, "sha": commit, "repo": {"full_name": "owner/demo"}},
+                      "base": {"ref": "main", "sha": base, "repo": {"full_name": "owner/demo"}}, "body": data["body"]}
             pulls.append(result)
             # Simulate a lost response after GitHub committed the mutation.
             raise AgentError("interrupted after POST")
@@ -72,6 +73,10 @@ def test_github_publish_and_recover_without_duplicate(tmp_path, monkeypatch):
         publisher.publish(profile, task, files)
     assert publisher.publish(profile, task, files)["number"] == 42
     assert calls.count(("POST", "/pulls")) == 1
+    pulls[0]["head"]["repo"]["full_name"] = "other/demo"
+    with pytest.raises(AgentError):
+        publisher.publish(profile, task, files)
+    pulls[0]["head"]["repo"]["full_name"] = "owner/demo"
     pulls[0]["body"] = "unrelated"
     with pytest.raises(AgentError, match="unrelated"):
         publisher.publish(profile, task, files)
@@ -81,6 +86,34 @@ def test_github_publish_and_recover_without_duplicate(tmp_path, monkeypatch):
     with pytest.raises(AgentError, match="base changed"):
         publisher.publish(profile, task, files)
     assert all(method == "GET" for method, _ in calls)
+
+
+@pytest.mark.parametrize("changed", ["head", "base", "draft", "number"])
+def test_server_must_confirm_exact_draft_before_recording_success(monkeypatch, tmp_path, changed):
+    monkeypatch.setenv("GITHUB_TOKEN", "synthetic")
+    profile = Profile(tmp_path, tmp_path / "state.sqlite3", github="owner/demo")
+    base, head = "a"*40, "b"*40
+    task = {"id": "0"*32, "base_sha": base, "approval": {"digest": "1"*64},
+            "issue": {"number": 1}, "candidate": {"changes": {"src/a.py": "pass"}}}
+    branch = "issue-agent/" + task["id"]
+    def request(self, url, method="GET", data=None):
+        if url.startswith("/pulls?"):
+            return []
+        assert url == "/pulls" and method == "POST"
+        repo = {"full_name": profile.github}
+        result = {"html_url": "https://github.com/owner/demo/pull/1", "number": 1, "state": "open",
+                  "head": {"sha": head, "ref": branch, "repo": repo}, "draft": True, "body": data["body"],
+                  "base": {"sha": base, "repo": repo, "ref": "main"}}
+        if changed in {"head", "base"}:
+            result[changed]["sha"] = "f"*40
+        else:
+            result[changed] = False
+        return result
+    monkeypatch.setattr(adapters.GitHub, "request", request)
+    monkeypatch.setattr(adapters.GitHub, "branch", lambda self, name: base if name == "main" else head)
+    monkeypatch.setattr(adapters.GitHubPublisher, "check_head", lambda *a: None)
+    with pytest.raises(AgentError):
+        adapters.GitHubPublisher().publish(profile, task, {})
 
 
 def test_issue_url_pinned_to_one_repo(tmp_path, monkeypatch):

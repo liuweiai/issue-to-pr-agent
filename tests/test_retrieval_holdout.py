@@ -45,6 +45,8 @@ def test_semver_archived_doc_fixtures_are_materialized_as_regular_files(tmp_path
     assert set(files) == {"tests/coerce.py", "tests/semverwithvprefix.py"}
     assert files["tests/coerce.py"].mode == "100644"
     assert files["tests/coerce.py"].raw == b"# archived example for coerce.py"
+    from issue_agent.retrieval_eval import cached_snapshot
+    assert cached_snapshot(tmp_path, SEMVER)[1] == files
 
 
 def test_semver_doc_fixture_archive_rejects_redirected_aliases(tmp_path):

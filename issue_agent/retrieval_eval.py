@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import io
 import json
 import math
 import statistics
@@ -14,34 +13,24 @@ import zipfile
 from pathlib import Path
 
 from . import mcp_server
-from .context import function_ranges
-from .core import AgentError, Blob, MAX_REPO_BYTES, Profile, canonical, digest, safe_path
+from .context import function_ranges, source_excerpt
+from .context_holdout import CONTEXT_HOLDOUT
+from .core import AgentError, MAX_REPO_BYTES, Profile, canonical, digest
+from .history import archive_files
 from .history_cases import CASES, HOLDOUT
+from .public_cases import PUBLIC_CASES
+from .retrieval_holdout import RETRIEVAL_HOLDOUT
+
+CONTEXTS = ("window", "ast", "linked-ast")
+SPLITS = ("all", "dev", "holdout", "public", "context-holdout", "broad_holdout")
 
 
 def cached_snapshot(root, upstream):
     path = root / "archives" / f"{upstream.before}.zip"
     with path.open("rb") as cache:
         raw = cache.read(MAX_REPO_BYTES + 1)
-    if len(raw) > MAX_REPO_BYTES:
-        raise AgentError("historical archive exceeds the size limit")
-    test_paths = {"tests/" + name for name in upstream.original_tests}
-    test_paths.update(("tests/__init__.py", "tests/conftest.py"))
     profile = Profile(root, root / "unused.sqlite3", editable=(upstream.source,))
-    files = {}
-    total = 0
-    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-        if archive.comment != upstream.before.encode("ascii"):
-            raise AgentError("historical archive does not declare the pinned commit")
-        for entry in archive.infolist():
-            _, _, name = entry.filename.partition("/")
-            if entry.is_dir() or not (name.startswith(upstream.source) or name in test_paths):
-                continue
-            total += entry.file_size
-            if total > MAX_REPO_BYTES or not safe_path(name) or name in files:
-                raise AgentError("invalid or oversized historical snapshot")
-            if name.endswith(".py"):
-                files[name] = Blob("100644", archive.read(entry))
+    files = archive_files(upstream, upstream.before, raw)
     source, tests = mcp_server.search_scope(files, profile)
     return source, tests, hashlib.sha256(raw).hexdigest()
 
@@ -53,11 +42,14 @@ def snapshot_sha256(source, tests):
     })
 
 
-def score(case, files, matches, limit):
+def score(case, files, matches, limit, query=""):
     """Count manifest targets found in top-k files and the returned line anchors."""
     ranked = {hit["path"]: {match["line"] for match in hit["matches"]} for hit in matches[:limit]}
     matched_files = [path for path in case.files if path in ranked]
     matched_functions = []
+    covered = {strategy: [] for strategy in CONTEXTS}
+    excerpts = {s: {p: source_excerpt(files[p].text(), sorted(lines), strategy=s, query=query)
+                    for p, lines in ranked.items()} for s in CONTEXTS}
     for path, function in case.symbols:
         content = files[path].text() if path in files else None
         locations = [(begin, end) for name, begin, end in function_ranges(content or "") if name == function]
@@ -66,9 +58,16 @@ def score(case, files, matches, limit):
         begin, end = locations[0]
         if any(begin <= line <= end for line in ranked.get(path, ())):
             matched_functions.append({"path": path, "function": function})
+        if path in ranked:
+            for strategy in covered:
+                shown = excerpts[strategy][path]
+                if any(low <= begin and end <= high for low, high in shown.ranges):
+                    covered[strategy].append({"path": path, "function": function})
     return {
         "ranked_files": list(ranked), "matched_files": matched_files, "matched_functions": matched_functions,
         "file_hits": len(matched_files), "function_anchor_hits": len(matched_functions),
+        "covered_symbols": covered, "complete_functions": {k: len(v) for k, v in covered.items()},
+        "context_bytes": {s: sum(len(e.text.encode()) for e in excerpts[s].values()) for s in CONTEXTS},
     }
 
 
@@ -98,7 +97,7 @@ def compare_case(case, query, root, vector, snapshot, limit, repeats):
     modes = {}
     for mode, result in results.items():
         modes[mode] = {
-            **score(case, source, result["source"], limit),
+            **score(case, source, result["source"], limit, query),
             "query_ms": latencies[mode],
             "backend_timing": timings[mode],
             "response_bytes": len(canonical({key: result[key] for key in ("results", "source", "tests")})),
@@ -110,8 +109,8 @@ def compare_case(case, query, root, vector, snapshot, limit, repeats):
 
 def summarize(rows):
     summary = {}
-    for name, subset in (("all", rows), ("dev", [row for row in rows if row["corpus"] == "dev"]),
-                         ("holdout", [row for row in rows if row["corpus"] == "holdout"])):
+    for name in SPLITS:
+        subset = rows if name == "all" else [row for row in rows if row["corpus"] == name]
         if not subset:
             continue
         file_targets = sum(len(row["targets"]["files"]) for row in subset)
@@ -125,6 +124,8 @@ def summarize(rows):
             summary[name][mode] = {
                 "cases": len(trials), "target_files": file_targets, "file_hits": file_hits,
                 "target_functions": function_targets, "function_anchor_hits": function_hits,
+                "complete_functions": {s: sum(t["complete_functions"][s] for t in trials) for s in CONTEXTS},
+                "context_bytes": {s: sum(t["context_bytes"][s] for t in trials) for s in CONTEXTS},
                 "file_recall_at_k": file_hits / file_targets if file_targets else None,
                 "function_anchor_recall_at_k": function_hits / function_targets if function_targets else None,
                 "median_query_ms": statistics.median(latencies),
@@ -144,7 +145,8 @@ def summarize(rows):
 
 def evaluate(root, vector, *, split="all", case_names=(), limit=3, repeats=3):
     root = root.resolve()
-    splits = {"dev": CASES, "holdout": HOLDOUT, "all": CASES + HOLDOUT}
+    splits = {"dev": CASES, "holdout": HOLDOUT, "all": CASES + HOLDOUT, "public": PUBLIC_CASES,
+              "context-holdout": CONTEXT_HOLDOUT, "broad_holdout": RETRIEVAL_HOLDOUT}
     if split not in splits or not 1 <= limit <= 12 or not 1 <= repeats <= 20:
         raise AgentError("provide a valid split, 1–12 results and 1–20 repeats")
     cases = [case for case in splits[split] if not case_names or case.name in case_names]
@@ -156,7 +158,7 @@ def evaluate(root, vector, *, split="all", case_names=(), limit=3, repeats=3):
         upstream = case.upstream
         query = case.title + "\n" + case.body[:4000] + "\n"
         row = {
-            "case": case.name, "corpus": "holdout" if case in HOLDOUT else "dev",
+            "case": case.name, "corpus": split if split != "all" else "holdout" if case in HOLDOUT else "dev",
             "reference": case.url, "repository": upstream.repository, "base_sha": upstream.before,
             "query": query,
             "targets": {"files": list(case.files),
@@ -185,6 +187,9 @@ def evaluate(root, vector, *, split="all", case_names=(), limit=3, repeats=3):
             "query": "Historical Issue title and body, with source targets and oracle excluded.",
             "recall": "Micro-average across independently labeled targets in the top-k source results.",
             "function_anchor": "At least one returned line is inside the labeled AST function definition.",
+            "complete_functions": "Top-k sources only, identical anchors and per-file byte budget. "
+                                  "Counts fully included definitions, not end-to-end repairs.",
+            "context_bytes": "UTF-8 bytes of top-k source excerpts per case, excluding tests, prompt and retries.",
             "snapshot_sha256": "Canonical hash of selected source and test paths, modes and file contents.",
             "query_ms": "Wall time per direct retrieval call, including vector index construction on cache misses. "
                         "Includes query embedding; excludes archive loading, MCP transport, repair LLM calls and tests.",
@@ -257,10 +262,18 @@ def compare_baseline(report, baseline):
                     lost_files = sorted(old_files - files)
                     lost_functions = [{"path": path, "function": function}
                                       for path, function in sorted(old_functions - functions)]
-                    if lost_files or lost_functions:
+                    lost_context = {}
+                    prior = old["modes"][mode].get("covered_symbols", {})
+                    latest = row["modes"][mode].get("covered_symbols", {})
+                    for strategy in CONTEXTS:
+                        missing = [item for item in prior.get(strategy, []) if item not in latest.get(strategy, [])]
+                        if missing:
+                            lost_context[strategy] = missing
+                    if lost_files or lost_functions or lost_context:
                         failed.add(name)
                         regressions.append({"case": name, "mode": mode, "lost_files": lost_files,
-                                            "lost_functions": lost_functions})
+                                            "lost_functions": lost_functions,
+                                            **({"lost_context": lost_context} if lost_context else {})})
             if changed:
                 failed.add(name)
                 incompatible.append({"case": name, "fields": changed})
@@ -276,7 +289,7 @@ def main():
     parser.add_argument("--index-dir", type=Path, default=Path(".state/retrieval-eval-index"))
     parser.add_argument("--embedding-model", default="hash")
     parser.add_argument("--model-cache", type=Path)
-    parser.add_argument("--split", choices=("all", "dev", "holdout"), default="all")
+    parser.add_argument("--split", choices=SPLITS, default="all")
     parser.add_argument("--case", action="append", default=[])
     parser.add_argument("--top-k", default=3, type=int)
     parser.add_argument("--repeats", default=3, type=int)

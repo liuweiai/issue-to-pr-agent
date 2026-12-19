@@ -1,0 +1,897 @@
+{
+  "schema_version": 2,
+  "split": "public",
+  "top_k": 3,
+  "repeats": 3,
+  "method": {
+    "query": "Historical Issue title and body, with source targets and oracle excluded.",
+    "recall": "Micro-average across independently labeled targets in the top-k source results.",
+    "function_anchor": "At least one returned line is inside the labeled AST function definition.",
+    "complete_functions": "Top-k sources only, identical anchors and per-file byte budget. Counts fully included definitions, not end-to-end repairs.",
+    "context_bytes": "UTF-8 bytes of top-k source excerpts per case, excluding tests, prompt and retries.",
+    "snapshot_sha256": "Canonical hash of selected source and test paths, modes and file contents.",
+    "query_ms": "Wall time per direct retrieval call, including vector index construction on cache misses. Includes query embedding; excludes archive loading, MCP transport, repair LLM calls and tests.",
+    "p95": "Nearest-rank 95th percentile across repeated query timings.",
+    "response_bytes": "Canonical JSON size of results, source and tests lists, excluding metadata."
+  },
+  "evaluated": 5,
+  "missing_snapshots": 0,
+  "cases": [
+    {
+      "case": "markup-literal-replacement",
+      "corpus": "public",
+      "reference": "https://github.com/pallets/markupsafe/issues/401",
+      "repository": "pallets/markupsafe",
+      "base_sha": "fbba4acd0312826cec9cfe18371c7df07962cb65",
+      "query": "Markup.replace cannot match literal punctuation\nReplacing an existing angle bracket in Markup should find the literal character. Continue escaping plain replacement text, respect count, and preserve the Markup type.\n",
+      "targets": {
+        "files": [
+          "src/markupsafe/__init__.py"
+        ],
+        "functions": [
+          {
+            "path": "src/markupsafe/__init__.py",
+            "function": "_simple_escaping_wrapper"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "db1377be7f2b406df840e7f4b8f615cec882e966ff39ac1b65642238b3311fd8",
+      "snapshot_sha256": "dc29a35fafed239d7f0e8737118b1e710ee5853e8316077290252d79ccf1d66b",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/markupsafe/__init__.py",
+            "src/markupsafe/_native.py"
+          ],
+          "matched_files": [
+            "src/markupsafe/__init__.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/markupsafe/__init__.py",
+              "function": "_simple_escaping_wrapper"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [
+              {
+                "path": "src/markupsafe/__init__.py",
+                "function": "_simple_escaping_wrapper"
+              }
+            ],
+            "ast": [
+              {
+                "path": "src/markupsafe/__init__.py",
+                "function": "_simple_escaping_wrapper"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "src/markupsafe/__init__.py",
+                "function": "_simple_escaping_wrapper"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 1,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 12671,
+            "ast": 12671,
+            "linked-ast": 12671
+          },
+          "query_ms": [
+            3.913,
+            5.696,
+            3.631
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 2742,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/markupsafe/__init__.py",
+            "src/markupsafe/_native.py"
+          ],
+          "matched_files": [
+            "src/markupsafe/__init__.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/markupsafe/__init__.py",
+              "function": "_simple_escaping_wrapper"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [
+              {
+                "path": "src/markupsafe/__init__.py",
+                "function": "_simple_escaping_wrapper"
+              }
+            ],
+            "ast": [
+              {
+                "path": "src/markupsafe/__init__.py",
+                "function": "_simple_escaping_wrapper"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "src/markupsafe/__init__.py",
+                "function": "_simple_escaping_wrapper"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 1,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 12671,
+            "ast": 12671,
+            "linked-ast": 12671
+          },
+          "query_ms": [
+            6200.734,
+            38.165,
+            33.746
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 6162,
+              "embedding_ms": 4326,
+              "vector_search_ms": 32
+            },
+            {
+              "index_ms": 6,
+              "embedding_ms": 0,
+              "vector_search_ms": 27
+            },
+            {
+              "index_ms": 4,
+              "embedding_ms": 0,
+              "vector_search_ms": 25
+            }
+          ],
+          "response_bytes": 2762,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+            "embedding_kind": "pretrained_local",
+            "index_cache_hit": true,
+            "indexed_chunks": 86,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "tomli-loads-input-kind",
+      "corpus": "public",
+      "reference": "https://github.com/hukkin/tomli/blob/3ec6775b118f2ae030d5b12c90939c7f65668e7e/CHANGELOG.md",
+      "repository": "hukkin/tomli",
+      "base_sha": "36ef51d6a5a55e0eca077b58695390d041061bd4",
+      "query": "loads leaks a string method error on unsupported inputs\nWhen a caller gives loads a non-string value, report TypeError consistently. Valid TOML strings must still parse.\n",
+      "targets": {
+        "files": [
+          "src/tomli/_parser.py"
+        ],
+        "functions": [
+          {
+            "path": "src/tomli/_parser.py",
+            "function": "loads"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "3d9c70a9970ee3f97455df716bd64073d041174c4bb6dd67aae4685b0e2f61dc",
+      "snapshot_sha256": "7848da864db642d296ff54f6ff82dac965723d4f8118cc06d84d7cec6b225012",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/tomli/_parser.py",
+            "src/tomli/_re.py",
+            "src/tomli/__init__.py"
+          ],
+          "matched_files": [
+            "src/tomli/_parser.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/tomli/_parser.py",
+              "function": "loads"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [],
+            "ast": [
+              {
+                "path": "src/tomli/_parser.py",
+                "function": "loads"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "src/tomli/_parser.py",
+                "function": "loads"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 9063,
+            "ast": 15956,
+            "linked-ast": 15028
+          },
+          "query_ms": [
+            8.783,
+            6.329,
+            5.912
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 2970,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/tomli/_parser.py",
+            "src/tomli/_re.py",
+            "src/tomli/__init__.py"
+          ],
+          "matched_files": [
+            "src/tomli/_parser.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/tomli/_parser.py",
+              "function": "loads"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [],
+            "ast": [
+              {
+                "path": "src/tomli/_parser.py",
+                "function": "loads"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "src/tomli/_parser.py",
+                "function": "loads"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 8517,
+            "ast": 13210,
+            "linked-ast": 13040
+          },
+          "query_ms": [
+            3479.562,
+            39.565,
+            49.034
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 3444,
+              "embedding_ms": 3395,
+              "vector_search_ms": 30
+            },
+            {
+              "index_ms": 5,
+              "embedding_ms": 0,
+              "vector_search_ms": 28
+            },
+            {
+              "index_ms": 5,
+              "embedding_ms": 0,
+              "vector_search_ms": 35
+            }
+          ],
+          "response_bytes": 2798,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+            "embedding_kind": "pretrained_local",
+            "index_cache_hit": true,
+            "indexed_chunks": 67,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "tomli-error-location",
+      "corpus": "public",
+      "reference": "https://github.com/hukkin/tomli/blob/d6e045b1e6b36c56271d9f003794d915d713f962/CHANGELOG.md",
+      "repository": "hukkin/tomli",
+      "base_sha": "3ec6775b118f2ae030d5b12c90939c7f65668e7e",
+      "query": "Expose structured TOMLDecodeError locations to editors\nTools need msg, doc, pos, lineno and colno on errors from loads. Use zero-based offsets, one-based line and column numbers, and keep the readable error message.\n",
+      "targets": {
+        "files": [
+          "src/tomli/_parser.py"
+        ],
+        "functions": [
+          {
+            "path": "src/tomli/_parser.py",
+            "function": "suffixed_err"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "77e52dce5c13c6780f436dd354dd8834d005a654d0d1fd9d2ba08aae508d78d3",
+      "snapshot_sha256": "cecf33e450a213e7e89f6d6bec1c33a20f30ddcf7da3f4a16266ce66a3e94f74",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/tomli/_parser.py",
+            "src/tomli/__init__.py",
+            "src/tomli/_re.py"
+          ],
+          "matched_files": [
+            "src/tomli/_parser.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/tomli/_parser.py",
+              "function": "suffixed_err"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [
+              {
+                "path": "src/tomli/_parser.py",
+                "function": "suffixed_err"
+              }
+            ],
+            "ast": [
+              {
+                "path": "src/tomli/_parser.py",
+                "function": "suffixed_err"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "src/tomli/_parser.py",
+                "function": "suffixed_err"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 1,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 8865,
+            "ast": 12252,
+            "linked-ast": 13773
+          },
+          "query_ms": [
+            7.026,
+            5.694,
+            5.321
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3389,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/tomli/_parser.py",
+            "src/tomli/__init__.py",
+            "src/tomli/_re.py"
+          ],
+          "matched_files": [
+            "src/tomli/_parser.py"
+          ],
+          "matched_functions": [
+            {
+              "path": "src/tomli/_parser.py",
+              "function": "suffixed_err"
+            }
+          ],
+          "file_hits": 1,
+          "function_anchor_hits": 1,
+          "covered_symbols": {
+            "window": [
+              {
+                "path": "src/tomli/_parser.py",
+                "function": "suffixed_err"
+              }
+            ],
+            "ast": [
+              {
+                "path": "src/tomli/_parser.py",
+                "function": "suffixed_err"
+              }
+            ],
+            "linked-ast": [
+              {
+                "path": "src/tomli/_parser.py",
+                "function": "suffixed_err"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 1,
+            "ast": 1,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 8865,
+            "ast": 12252,
+            "linked-ast": 13773
+          },
+          "query_ms": [
+            411.477,
+            41.021,
+            44.07
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 375,
+              "embedding_ms": 306,
+              "vector_search_ms": 31
+            },
+            {
+              "index_ms": 4,
+              "embedding_ms": 0,
+              "vector_search_ms": 30
+            },
+            {
+              "index_ms": 4,
+              "embedding_ms": 0,
+              "vector_search_ms": 32
+            }
+          ],
+          "response_bytes": 3328,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+            "embedding_kind": "pretrained_local",
+            "index_cache_hit": true,
+            "indexed_chunks": 68,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "packaging-spaced-constraint",
+      "corpus": "public",
+      "reference": "https://github.com/pypa/packaging/pull/1531",
+      "repository": "pypa/packaging",
+      "base_sha": "a00861f4cb12f5705a95e277862cdcd7387abfde",
+      "query": "Requirement rejects a spaced constraint after arbitrary equality\nThe metadata value 'demo===label,>= 2' should parse like 'demo===label,>=2'. The second constraint may have whitespace and a marker may follow it.\n",
+      "targets": {
+        "files": [
+          "src/packaging/_parser.py"
+        ],
+        "functions": [
+          {
+            "path": "src/packaging/_parser.py",
+            "function": "_try_parse_specifier_set"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "946be801b426dbadd75e2ed0c167192887aec61b12f72183d4171835489672f3",
+      "snapshot_sha256": "2742e12933000b4f7283514e7b95581d117d25a841f3d8676834afd22e8f8399",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/packaging/metadata.py",
+            "src/packaging/_parser.py",
+            "src/packaging/markers.py"
+          ],
+          "matched_files": [
+            "src/packaging/_parser.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 1,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": []
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 0
+          },
+          "context_bytes": {
+            "window": 17357,
+            "ast": 30121,
+            "linked-ast": 31427
+          },
+          "query_ms": [
+            85.158,
+            123.79,
+            93.826
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3993,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/packaging/_parser.py",
+            "src/packaging/metadata.py",
+            "src/packaging/markers.py"
+          ],
+          "matched_files": [
+            "src/packaging/_parser.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 1,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": []
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 0
+          },
+          "context_bytes": {
+            "window": 16428,
+            "ast": 28843,
+            "linked-ast": 29775
+          },
+          "query_ms": [
+            40031.164,
+            136.767,
+            152.808
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 39913,
+              "embedding_ms": 39587,
+              "vector_search_ms": 32
+            },
+            {
+              "index_ms": 5,
+              "embedding_ms": 0,
+              "vector_search_ms": 32
+            },
+            {
+              "index_ms": 5,
+              "embedding_ms": 0,
+              "vector_search_ms": 34
+            }
+          ],
+          "response_bytes": 3930,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+            "embedding_kind": "pretrained_local",
+            "index_cache_hit": true,
+            "indexed_chunks": 814,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "case": "packaging-iterable-constraints",
+      "corpus": "public",
+      "reference": "https://github.com/pypa/packaging/pull/1485",
+      "repository": "pypa/packaging",
+      "base_sha": "b17055e9f2a56d08a8df6913c237871077f8d79b",
+      "query": "SpecifierSet mishandles strings in a sequence of constraints\nA list containing a mix of Specifier instances and plain constraint strings must act like the equivalent comma-separated input. This should work with iterators too.\n",
+      "targets": {
+        "files": [
+          "src/packaging/specifiers.py"
+        ],
+        "functions": [
+          {
+            "path": "src/packaging/specifiers.py",
+            "function": "SpecifierSet.__init__"
+          }
+        ]
+      },
+      "status": "evaluated",
+      "archive_sha256": "b640ac366faeab4b0c212343e92e9696fb08247b5cd218746b4ae416984e0c74",
+      "snapshot_sha256": "232abd30f3a1867fb8e3652d5cfdb729cb6bf7fd25f18783359250597ad1fa05",
+      "modes": {
+        "keyword": {
+          "ranked_files": [
+            "src/packaging/specifiers.py",
+            "src/packaging/ranges.py",
+            "src/packaging/pylock.py"
+          ],
+          "matched_files": [
+            "src/packaging/specifiers.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 1,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": [
+              {
+                "path": "src/packaging/specifiers.py",
+                "function": "SpecifierSet.__init__"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 19680,
+            "ast": 29057,
+            "linked-ast": 29828
+          },
+          "query_ms": [
+            112.723,
+            109.309,
+            96.288
+          ],
+          "backend_timing": [
+            {},
+            {},
+            {}
+          ],
+          "response_bytes": 3657,
+          "retrieval": {
+            "strategy": "keyword"
+          }
+        },
+        "hybrid": {
+          "ranked_files": [
+            "src/packaging/specifiers.py",
+            "src/packaging/_parser.py",
+            "src/packaging/metadata.py"
+          ],
+          "matched_files": [
+            "src/packaging/specifiers.py"
+          ],
+          "matched_functions": [],
+          "file_hits": 1,
+          "function_anchor_hits": 0,
+          "covered_symbols": {
+            "window": [],
+            "ast": [],
+            "linked-ast": [
+              {
+                "path": "src/packaging/specifiers.py",
+                "function": "SpecifierSet.__init__"
+              }
+            ]
+          },
+          "complete_functions": {
+            "window": 0,
+            "ast": 0,
+            "linked-ast": 1
+          },
+          "context_bytes": {
+            "window": 22647,
+            "ast": 31832,
+            "linked-ast": 34424
+          },
+          "query_ms": [
+            3600.771,
+            141.092,
+            142.83
+          ],
+          "backend_timing": [
+            {
+              "index_ms": 3406,
+              "embedding_ms": 3043,
+              "vector_search_ms": 52
+            },
+            {
+              "index_ms": 5,
+              "embedding_ms": 0,
+              "vector_search_ms": 38
+            },
+            {
+              "index_ms": 7,
+              "embedding_ms": 0,
+              "vector_search_ms": 33
+            }
+          ],
+          "response_bytes": 3979,
+          "retrieval": {
+            "strategy": "hybrid",
+            "vector_store": "sqlite-vec",
+            "embedding_model": "fastembed:sentence-transformers/all-MiniLM-L6-v2",
+            "embedding_kind": "pretrained_local",
+            "index_cache_hit": true,
+            "indexed_chunks": 795,
+            "embedded_chunks": 0,
+            "reused_chunks": 0
+          },
+          "index_cache_hits": [
+            false,
+            true,
+            true
+          ]
+        }
+      }
+    }
+  ],
+  "summary": {
+    "all": {
+      "keyword": {
+        "cases": 5,
+        "target_files": 5,
+        "file_hits": 5,
+        "target_functions": 5,
+        "function_anchor_hits": 3,
+        "complete_functions": {
+          "window": 2,
+          "ast": 3,
+          "linked-ast": 4
+        },
+        "context_bytes": {
+          "window": 67636,
+          "ast": 100057,
+          "linked-ast": 102727
+        },
+        "file_recall_at_k": 1.0,
+        "function_anchor_recall_at_k": 0.6,
+        "median_query_ms": 7.026,
+        "p95_query_ms": 123.79,
+        "mean_response_bytes": 3350
+      },
+      "hybrid": {
+        "cases": 5,
+        "target_files": 5,
+        "file_hits": 5,
+        "target_functions": 5,
+        "function_anchor_hits": 3,
+        "complete_functions": {
+          "window": 2,
+          "ast": 3,
+          "linked-ast": 4
+        },
+        "context_bytes": {
+          "window": 69128,
+          "ast": 98808,
+          "linked-ast": 103683
+        },
+        "file_recall_at_k": 1.0,
+        "function_anchor_recall_at_k": 0.6,
+        "median_query_ms": 141.092,
+        "p95_query_ms": 40031.164,
+        "mean_response_bytes": 3359,
+        "cache_hit_queries": 10,
+        "p95_cache_hit_query_ms": 152.808
+      }
+    },
+    "public": {
+      "keyword": {
+        "cases": 5,
+        "target_files": 5,
+        "file_hits": 5,
+        "target_functions": 5,
+        "function_anchor_hits": 3,
+        "complete_functions": {
+          "window": 2,
+          "ast": 3,
+          "linked-ast": 4
+        },
+        "context_bytes": {
+          "window": 67636,
+          "ast": 100057,
+          "linked-ast": 102727
+        },
+        "file_recall_at_k": 1.0,
+        "function_anchor_recall_at_k": 0.6,
+        "median_query_ms": 7.026,
+        "p95_query_ms": 123.79,
+        "mean_response_bytes": 3350
+      },
+      "hybrid": {
+        "cases": 5,
+        "target_files": 5,
+        "file_hits": 5,
+        "target_functions": 5,
+        "function_anchor_hits": 3,
+        "complete_functions": {
+          "window": 2,
+          "ast": 3,
+          "linked-ast": 4
+        },
+        "context_bytes": {
+          "window": 69128,
+          "ast": 98808,
+          "linked-ast": 103683
+        },
+        "file_recall_at_k": 1.0,
+        "function_anchor_recall_at_k": 0.6,
+        "median_query_ms": 141.092,
+        "p95_query_ms": 40031.164,
+        "mean_response_bytes": 3359,
+        "cache_hit_queries": 10,
+        "p95_cache_hit_query_ms": 152.808
+      }
+    }
+  }
+}

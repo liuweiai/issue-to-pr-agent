@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+import time
 from pathlib import Path
 
 from .core import AgentError, Profile, Repository
 from .control import trace_timing
 from .evaluation import evaluate, loop_experiment
-from .fixtures import CASES, FixturePlanner, FixturePublisher, fixture
+from .fixtures import CASES, DemoPlanner, FixturePublisher, fixture
 from .store import Store
 from .workflow import Workflow, reviewer
 
@@ -20,7 +22,7 @@ def print_json(value):
 
 def description(task):
     values = {key: task[key] for key in ("id", "status", "issue", "base_sha", "attempts")}
-    for key in ("review_digest", "approval", "publication", "stop", "clarification", "retry_not_before"):
+    for key in ("review_digest", "approval", "publication", "stop", "clarification", "question_id", "retry_not_before"):
         if key in task:
             values[key] = task[key]
     return values
@@ -33,7 +35,7 @@ def demo_workflow():
     if not repo.exists():
         fixture(case, repo)
     profile = Profile(repo, root / "state.sqlite3")
-    return Workflow(profile, planner=FixturePlanner(case), publisher=FixturePublisher(root / "receipts")), case
+    return Workflow(profile, planner=DemoPlanner(case), publisher=FixturePublisher(root / "receipts")), case
 
 
 def parser():
@@ -47,9 +49,16 @@ def parser():
     sources.add_argument("--issue", help="GitHub Issue URL")
     sources.add_argument("--file", type=Path, help="local JSON containing title and body")
     run.add_argument("--repro", type=Path, help="maintainer-confirmed JSON reproduction example")
-    for name in ("show", "trace", "resume", "approve", "reject", "observe-merge"):
+    run.add_argument("--enqueue", action="store_true")
+    for name in ("show", "trace", "resume", "approve", "reject", "observe-merge", "cancel", "answer",
+                 "check-pr", "revise"):
         command = commands.add_parser(name)
         command.add_argument("id")
+        if name == "answer":
+            command.add_argument("--question-id", required=True)
+            command.add_argument("--answer", required=True)
+        if name == "revise":
+            command.add_argument("--digest", required=True, help="feedback digest returned by check-pr")
         if name in {"approve", "reject"}:
             command.add_argument("--digest", required=True, help="review fingerprint shown by the task")
             command.add_argument("--note", default="")
@@ -59,6 +68,17 @@ def parser():
     commands.add_parser("list")
     serve = commands.add_parser("serve", help="open the loopback review console")
     serve.add_argument("--port", type=int, default=18765)
+    worker = commands.add_parser("worker", help="process persistent queued jobs")
+    worker.add_argument("--once", action="store_true")
+    for cmd in (serve, worker):
+        cmd.add_argument("--workers", type=int, default=2)
+        cmd.add_argument("--timeout", type=int, default=600)
+        cmd.add_argument("--watch-pr", action="store_true", help="poll published draft PRs every two minutes")
+        cmd.add_argument("--auto-repair", action="store_true",
+                         help="queue one unapproved correction for actionable PR feedback (requires --watch-pr)")
+    hook = commands.add_parser("webhook", help="isolated, signed GitHub issue label receiver")
+    hook.add_argument("--port", type=int, default=18767)
+    hook.add_argument("--sender", action="append", required=True)
     find = commands.add_parser("search", help="read-only search of committed Python code")
     find.add_argument("query")
     commands.add_parser("mcp", help="serve the read-only search tool over MCP stdio")
@@ -78,16 +98,25 @@ def parser():
     history = commands.add_parser("history", help="compare fixed and adaptive repair on public historical bugs")
     history.add_argument("--case", action="append", default=[])
     history.add_argument("--jobs", type=int, default=2)
-    history.add_argument("--split", choices=("dev", "holdout", "context-holdout", "all"), default="dev")
+    history.add_argument("--split", choices=("dev", "holdout", "context-holdout", "public", "all"), default="dev")
     history.add_argument("--k", type=int, default=1, help="paired trials per case")
     history.add_argument("--compare-context", action="store_true", help="compare context strategies with adaptive planning in both arms")
-    history.add_argument("--candidate-context", choices=("ast", "focused-ast"), default="focused-ast")
+    history.add_argument("--baseline-context", choices=("window", "ast", "focused-ast"), default="window")
+    history.add_argument("--candidate-context", choices=("ast", "focused-ast", "linked-ast"), default="focused-ast")
     history.add_argument("--fixed-followup", action="store_true",
                          help="use the same first-attempt search query in both context holdout strategies")
     history.add_argument("--min-resolved", type=int, default=1, help="minimum passing trials in the candidate arm")
     history.add_argument("--verify-only", action="store_true", help="check the upstream red/green controls")
+    history.add_argument("--public-report", action="store_true",
+                         help="omit machine paths, trace IDs, image IDs and raw errors from the JSON report")
     history.add_argument("--model-preflight", action="store_true", help="verify live model access before running repair trials")
     history.add_argument("--report", type=Path, default=Path(".state/history-report.json"))
+    score = commands.add_parser("score", help="recompute paired outcomes and costs offline")
+    score.add_argument("source", type=Path)
+    score.add_argument("--report", type=Path, default=Path(".state/paired-score.json"))
+    for cmd in (history, score):
+        cmd.add_argument("--input-usd-per-million", type=float)
+        cmd.add_argument("--output-usd-per-million", type=float)
     sessions = commands.add_parser("compare-mcp", help="compare fresh versus reused MCP sessions")
     sessions.add_argument("queries", nargs="+")
     sessions.add_argument("--pairs", type=int, default=5)
@@ -124,6 +153,8 @@ def run_eval(args):
 
 
 def execute(args):
+    if args.action in {"serve", "worker"} and args.auto_repair and not args.watch_pr:
+        raise AgentError("--auto-repair requires --watch-pr")
     if args.action == "trace" and args.state:
         if not args.state.is_file():
             raise AgentError("trace database does not exist")
@@ -131,12 +162,28 @@ def execute(args):
         return 0
     if args.action == "eval":
         return run_eval(args)
+    if args.action in {"history", "score"}:
+        from .scorecard import score_report, validate_prices
+
+        prices = (args.input_usd_per_million, args.output_usd_per_million)
+        validate_prices(prices)
+        if args.action == "score":
+            if args.report.resolve() == args.source.resolve():
+                raise AgentError("choose a different output path to preserve the original report")
+            result = score_report(json.loads(args.source.read_text(encoding="utf-8")), prices)
+            write_report(args.report, result)
+            print_json({"report": str(args.report), "deltas": {
+                name: run["delta"] for name, run in result["runs"].items()}})
+            return 0
     if args.action == "history":
         from .adapters import check_deepseek_availability
-        from .history import replay_history
+        from .history import public_report, replay_history, select_cases
+        from .scorecard import gate_history
 
         if not 1 <= args.jobs <= 4 or not 1 <= args.k <= 10 or args.min_resolved < 0:
             raise AgentError("history requires 1–4 jobs, 1–10 pairs and a nonnegative minimum")
+        cases = [case.name for case in select_cases(args.split, args.case)]
+        modes = (args.baseline_context, args.candidate_context) if args.compare_context else ("fixed", "adaptive")
         preflight = None
         if args.model_preflight and not args.verify_only:
             preflight = check_deepseek_availability(Profile.model)
@@ -151,15 +198,13 @@ def execute(args):
         report = replay_history(Path(".state/history"), args.case, args.jobs, args.verify_only,
                                 lambda name, status: print(f"{name}: {status}", file=sys.stderr, flush=True),
                                 split=args.split, k=args.k, compare_context=args.compare_context,
-                                candidate_context=args.candidate_context, fixed_followup=args.fixed_followup)
+                                baseline_context=args.baseline_context, candidate_context=args.candidate_context,
+                                fixed_followup=args.fixed_followup)
         if preflight is not None:
             report["model_preflight"] = preflight
-        candidate = report["modes"].get(report["candidate_mode"], {})
-        report["gate"] = {"controls_valid": report["eligible"] == len(report["cases"]),
-                          "min_resolved": None if args.verify_only else args.min_resolved,
-                          "passed": report["eligible"] == len(report["cases"]) and
-                          (args.verify_only or candidate.get("resolved", 0) >= args.min_resolved)}
-        write_report(args.report, report)
+        report["gate"] = gate_history(report, cases=cases, modes=modes, repeats=args.k, prices=prices,
+                                      minimum=None if args.verify_only else args.min_resolved)
+        write_report(args.report, public_report(report) if args.public_report else report)
         print_json({"report": str(args.report), "eligible": report["eligible"],
                     "modes": report["modes"], "gate": report["gate"]})
         return 0 if report["gate"]["passed"] else 1
@@ -216,14 +261,36 @@ def execute(args):
                 raise AgentError("reproduction file is too large")
             spec = validate(json.loads(raw))
         if args.issue:
-            task = workflow.submit_github(args.issue, repro=spec)
+            task = workflow.submit_github(args.issue, repro=spec, enqueue=args.enqueue)
         else:
             with args.file.open("rb") as handle:
                 raw = handle.read(80_001)
             if len(raw) > 80_000:
                 raise AgentError("local Issue file is too large")
-            task = workflow.submit(json.loads(raw), repro=spec)
-        print_json(description(workflow.resume(task["id"])))
+            task = workflow.submit(json.loads(raw), repro=spec, enqueue=args.enqueue)
+        print_json(description(task if args.enqueue else workflow.resume(task["id"])))
+    elif args.action == "answer":
+        workflow.answer(args.id, args.question_id, args.answer, reviewer())
+        print_json(description(workflow.resume(args.id)))
+    elif args.action == "cancel":
+        print_json(description(workflow.cancel(args.id, reviewer())))
+    elif args.action == "worker":
+        from .service import Worker, poll_prs
+
+        worker = Worker(workflow, args.workers, args.timeout)
+        if args.once:
+            if args.watch_pr:
+                poll_prs(workflow, auto_repair=args.auto_repair)
+            print_json({"claimed": worker.once()})
+        else:
+            with worker.running(watch=args.watch_pr, auto_repair=args.auto_repair):
+                while True:
+                    time.sleep(10)
+    elif args.action == "webhook":
+        from .service import webhook_server
+
+        with webhook_server(workflow, args.port, os.getenv("ISSUE_AGENT_WEBHOOK_SECRET"), args.sender) as server:
+            server.serve_forever()
     elif args.action == "list":
         print_json([description(task) for task in workflow.store.list()])
     elif args.action == "show":
@@ -232,6 +299,10 @@ def execute(args):
         replay(workflow.store.trace(args.id), args.summary)
     elif args.action == "resume":
         print_json(description(workflow.resume(args.id)))
+    elif args.action == "check-pr":
+        print_json(workflow.check_pr(args.id))
+    elif args.action == "revise":
+        print_json(description(workflow.revise(args.id, args.digest)))
     elif args.action == "observe-merge":
         outcome = workflow.observe_merge(args.id)
         print_json(outcome)
@@ -243,7 +314,8 @@ def execute(args):
         print_json(description(task))
     elif args.action == "serve":
         from .review_web import serve
-        serve(workflow, args.port)
+        serve(workflow, args.port, workers=args.workers, timeout=args.timeout,
+              watch=args.watch_pr, auto_repair=args.auto_repair)
     return 0
 
 

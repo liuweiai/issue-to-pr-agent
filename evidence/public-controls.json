@@ -1,0 +1,245 @@
+{
+  "schema_version": 2,
+  "model": "deepseek-flash",
+  "jobs": 2,
+  "split": "public",
+  "k": 1,
+  "action_budget": 3,
+  "search_protocol": "model-selected",
+  "candidate_mode": "adaptive",
+  "eligible": 5,
+  "cases": [
+    {
+      "case": "markup-literal-replacement",
+      "reference": "https://github.com/pallets/markupsafe/issues/401",
+      "old_sha": "fbba4acd0312826cec9cfe18371c7df07962cb65",
+      "fixed_sha": "7643710ef05e9d3bfe48325f29f671679d39aaab",
+      "old_zip_sha256": "db1377be7f2b406df840e7f4b8f615cec882e966ff39ac1b65642238b3311fd8",
+      "fixed_zip_sha256": "f5ae6df5a663f2fbc6cb9b56c980f59b831276f94072e8f3169fa0ce4bdc27dc",
+      "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 50,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 15
+        },
+        "duration_ms": 1222
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1133
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1060
+      },
+      "eligible": true,
+      "corpus": "public",
+      "trials": []
+    },
+    {
+      "case": "tomli-loads-input-kind",
+      "reference": "https://github.com/hukkin/tomli/blob/3ec6775b118f2ae030d5b12c90939c7f65668e7e/CHANGELOG.md",
+      "old_sha": "36ef51d6a5a55e0eca077b58695390d041061bd4",
+      "fixed_sha": "3ec6775b118f2ae030d5b12c90939c7f65668e7e",
+      "old_zip_sha256": "3d9c70a9970ee3f97455df716bd64073d041174c4bb6dd67aae4685b0e2f61dc",
+      "fixed_zip_sha256": "77e52dce5c13c6780f436dd354dd8834d005a654d0d1fd9d2ba08aae508d78d3",
+      "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1402
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1167
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1058
+      },
+      "eligible": true,
+      "corpus": "public",
+      "trials": []
+    },
+    {
+      "case": "tomli-error-location",
+      "reference": "https://github.com/hukkin/tomli/blob/d6e045b1e6b36c56271d9f003794d915d713f962/CHANGELOG.md",
+      "old_sha": "3ec6775b118f2ae030d5b12c90939c7f65668e7e",
+      "fixed_sha": "d6e045b1e6b36c56271d9f003794d915d713f962",
+      "old_zip_sha256": "77e52dce5c13c6780f436dd354dd8834d005a654d0d1fd9d2ba08aae508d78d3",
+      "fixed_zip_sha256": "40b4fd34915a511840336a395fcfa4ef976392cf32b3c893a866e88fbbfa444c",
+      "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1738
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1073
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1082
+      },
+      "eligible": true,
+      "corpus": "public",
+      "trials": []
+    },
+    {
+      "case": "packaging-spaced-constraint",
+      "reference": "https://github.com/pypa/packaging/pull/1531",
+      "old_sha": "a00861f4cb12f5705a95e277862cdcd7387abfde",
+      "fixed_sha": "5a7d3386d2777180a381eb947f21293124ce8df5",
+      "old_zip_sha256": "946be801b426dbadd75e2ed0c167192887aec61b12f72183d4171835489672f3",
+      "fixed_zip_sha256": "54cb397d4ee57de00e295f389841f67340a7b54c564efe9f8b15ad3e40fb13f2",
+      "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 5407,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 1
+        },
+        "duration_ms": 11945
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1116
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1097
+      },
+      "eligible": true,
+      "corpus": "public",
+      "trials": []
+    },
+    {
+      "case": "packaging-iterable-constraints",
+      "reference": "https://github.com/pypa/packaging/pull/1485",
+      "old_sha": "b17055e9f2a56d08a8df6913c237871077f8d79b",
+      "fixed_sha": "9afc187996400b417b7109b1b3452d7fdcfe7696",
+      "old_zip_sha256": "b640ac366faeab4b0c212343e92e9696fb08247b5cd218746b4ae416984e0c74",
+      "fixed_zip_sha256": "316969a93e6d52bbfb5ce370e517f9535223fdd2101159d75ed2b402ddef98ee",
+      "sandbox": "sha256:ba98afc065ed203c830485883d02d1cafcab1ea25146e0413761fc126fd03e80",
+      "old_original_tests": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 5360,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 1
+        },
+        "duration_ms": 6941
+      },
+      "old_oracle": {
+        "status": "failed",
+        "pytest": {
+          "pytest_exit": 1,
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1026
+      },
+      "fixed_oracle": {
+        "status": "passed",
+        "pytest": {
+          "pytest_exit": 0,
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "duration_ms": 1058
+      },
+      "eligible": true,
+      "corpus": "public",
+      "trials": []
+    }
+  ],
+  "modes": {},
+  "gate": {
+    "controls_valid": true,
+    "usage_complete": null,
+    "min_resolved": null,
+    "passed": true
+  }
+}

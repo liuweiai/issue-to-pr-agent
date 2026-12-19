@@ -235,11 +235,14 @@ class GitHub:
         return api_json("GitHub", "https://api.github.com/repos/" + self.repository + path,
                         method, headers=self.headers, data=data)
 
-    def issue(self, url):
+    def issue_number(self, url):
         match = re.fullmatch(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/issues/([1-9][0-9]{0,9})/?", url)
         if not match or match[1].casefold() != self.repository.casefold():
             raise PolicyError("use a GitHub Issue URL from the configured repository")
-        number = int(match[2])
+        return int(match[2])
+
+    def issue(self, url):
+        number = self.issue_number(url)
         issue = self.request(f"/issues/{number}")
         if issue.get("pull_request") or issue["state"] != "open":
             raise PolicyError("the issue must be open")
@@ -268,10 +271,14 @@ class GitHubPublisher:
     name = "github"
 
     def publish(self, profile, task, files):
+        from .followup import verify_draft
+
         token = os.environ.get("GITHUB_TOKEN")
         if not token:
             raise AgentError("GITHUB_TOKEN with repository write permissions is missing")
         github = GitHub(profile.github, token)
+        if "revision" in task:
+            return self.update_draft(github, profile, task, files)
         base = task["base_sha"]
         proposal = task["candidate"]
         branch = "issue-agent/" + task["id"]
@@ -283,15 +290,13 @@ class GitHubPublisher:
         })
         existing = github.request("/pulls?" + query)
         for pull in existing:
-            head, target = pull["head"], pull["base"]
-            if (
-                marker not in (pull.get("body") or "") or head["ref"] != branch
-                or target["ref"] != profile.base
-                or target["repo"]["full_name"].casefold() != profile.github.casefold()
-            ):
+            if marker not in (pull.get("body") or ""):
                 raise AgentError("an unrelated pull request already uses the publication branch")
-            self.check_head(github, github.sha(head), base, proposal, files)
+            verify_draft(profile, pull, pull.get("number"), task["id"], task["approval"]["digest"], base)
+            self.check_head(github, github.sha(pull["head"]), base, proposal, files)
             return self.result(pull)
+        if task.get("issue_url") and github.issue(task["issue_url"]) != task["issue"]:
+            raise PolicyError("GitHub Issue changed after intake. Review the new requirements.")
         if github.branch(profile.base) != base:
             raise AgentError("GitHub base changed after testing. Start a fresh task and review.")
         head = github.branch(branch)
@@ -317,18 +322,73 @@ class GitHubPublisher:
             "Maintainer reproduction: observed a mismatch on the base and passed on the candidate."
             if task.get("reproduction") else "Issue-specific behavior: manual verification."
         )
-        return self.result(github.request("/pulls", "POST", {
+        pull = github.request("/pulls", "POST", {
             "title": f"Propose maintenance for issue #{number}",
             "body": (f"Refs #{number}\n\nTested in Docker and approved locally.\n"
                      f"Base commit: `{base}`\n\n{issue_evidence}\n\n{marker}"),
             "head": branch, "base": profile.base, "draft": True,
-        }))
+        })
+        verify_draft(profile, pull, pull.get("number"), task["id"], task["approval"]["digest"], base)
+        if github.sha(pull["head"]) != head:
+            raise AgentError("GitHub returned a different PR head. Inspect the draft before resuming.")
+        return self.result(pull)
+
+    def update_draft(self, github, profile, task, files):
+        from .followup import inspect_pr, verify_draft
+
+        rev, base = task["revision"], task["base_sha"]
+        pull = github.request(f"/pulls/{rev['pr']}")
+        branch = verify_draft(profile, pull, rev["pr"], rev["parent"], rev["digest"], base)
+        head = github.sha(pull["head"])
+        marker = "issue-agent: " + task["approval"]["digest"]
+        if head != rev["head"]:
+            # Only recover our own acknowledged or interrupted write, never overwrite a new tip.
+            self.check_head(github, head, rev["head"], task["candidate"], files, marker=marker)
+            return self.result(pull)
+        if github.issue(task["issue_url"]) != task["issue"] or github.branch(profile.base) != base:
+            raise PolicyError("Issue or base changed before the revision")
+        original = {
+            "id": rev["parent"], "base_sha": base, "review_digest": rev["digest"],
+            "publication": {"number": rev["pr"], "head_sha": head},
+            "candidate": {"changes": rev["paths"]},
+        }
+        reader = GitHub(profile.github, os.environ.get("GITHUB_READ_TOKEN"))
+        current = inspect_pr(reader, profile, original)
+        if not current["actionable"] or current["digest"] != rev["feedback"]["digest"]:
+            raise PolicyError("PR feedback changed after revision. Inspect the current draft.")
+        changes = task["candidate"]["changes"]
+        if not set(rev["paths"]) <= changes.keys() or any(files[path].mode != "100644" for path in changes):
+            raise PolicyError("revisions must retain previous paths and use ordinary Python files")
+        payload = {
+            "branch": {"repositoryNameWithOwner": profile.github, "refName": branch},
+            "expectedHeadOid": head,
+            "message": {"headline": f"Revise draft PR #{rev['pr']}", "body": marker},
+            "fileChanges": {"additions": [
+                {"path": path, "contents": base64.b64encode(text.encode()).decode("ascii")}
+                for path, text in sorted(changes.items())
+            ]},
+        }
+        mutation = ("mutation Revise($input:CreateCommitOnBranchInput!){"
+                    "createCommitOnBranch(input:$input){commit{oid}}}")
+        reply = api_json("GitHub", "https://api.github.com/graphql", "POST", headers=github.headers,
+                         data={"query": mutation, "variables": {"input": payload}})
+        if reply.get("errors") or not reply.get("data"):
+            raise AgentError("GitHub did not confirm the conditional commit. Inspect the draft and resume.")
+        new = reply["data"]["createCommitOnBranch"]["commit"]["oid"]
+        pull = github.request(f"/pulls/{rev['pr']}")
+        verify_draft(profile, pull, rev["pr"], rev["parent"], rev["digest"], base)
+        if github.sha(pull["head"]) != new:
+            raise AgentError("the PR head changed during revision")
+        self.check_head(github, new, head, task["candidate"], files, marker=marker)
+        return self.result(pull)
 
     @staticmethod
-    def check_head(github, head, base, proposal, files):
+    def check_head(github, head, base, proposal, files, *, marker=None):
         import hashlib
 
         commit = github.request("/git/commits/" + head)
+        if marker and marker not in commit.get("message", "").splitlines():
+            raise PolicyError("unrecognized revision commit")
         if [github.sha(parent) for parent in commit["parents"]] != [base]:
             raise AgentError("existing publication branch has an unexpected parent")
         tree = github.request("/git/trees/" + github.sha(commit["tree"]) + "?recursive=1")

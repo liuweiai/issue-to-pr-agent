@@ -21,9 +21,22 @@ semantic = ["fastembed>=0.7,<1"]
 [project.scripts]
 issue-agent = "issue_agent.__main__:main"
 
-[tool.setuptools.packages.find]
-include = ["issue_agent*"]
+[tool.setuptools]
+packages = ["issue_agent", "issue_agent._evidence"]
+package-dir = {"issue_agent._evidence" = "evidence"}
+include-package-data = false
+
+[tool.setuptools.package-data]
+# Only the public reports rendered by the console may ship in a wheel.
+"issue_agent._evidence" = [
+    "verification-results.json", "context-holdout-replay.json", "context-paired-cost.json",
+    "context-retrieval-existing.json", "public-controls.json",
+    "context-retrieval-holdout.json", "context-retrieval-holdout-minilm.json",
+    "context-retrieval-broad.json", "context-retrieval-broad-minilm.json",
+    "public-retrieval.json", "public-retrieval-minilm.json", "queue-recovery.json",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 markers = ["docker: requires a running Docker engine and the sandbox image"]

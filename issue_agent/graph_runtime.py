@@ -57,6 +57,8 @@ class RunContext:
         status = self.task["status"]
         if self.paused:
             return {"next_step": END}
+        if status == "awaiting_input":
+            return {"next_step": "clarify"}
         if status == "pending_approval" or status in DECIDED:
             return {"next_step": "review"}
         return {"next_step": WORK_STAGES.get(status, END)}
@@ -85,6 +87,16 @@ def step(status, method):
     return perform
 
 
+def clarify(_state: GraphState, runtime: Runtime[RunContext]):
+    context = runtime.context
+    task = context.task
+    if task["status"] == "awaiting_input":
+        interrupt({"task_id": task["id"], "question_id": task["question_id"]})
+        raise AgentError("answer must be recorded before resuming the task")
+    # A committed answer may precede the interrupt checkpoint.
+    return context.next_step()
+
+
 def review(_state: GraphState, runtime: Runtime[RunContext]):
     task = runtime.context.task
     if task["status"] == "pending_approval" or task["status"] in DECIDED:
@@ -111,11 +123,13 @@ def compile_graph(connection):
     for status, method in WORK_STAGES.items():
         graph.add_node(method, step(status, method))
     graph.add_node("review", review)
+    graph.add_node("clarify", clarify)
     graph.add_node("publish", publish)
     graph.add_edge(START, "prepare")
-    graph.add_conditional_edges("prepare", read_next, [*WORK_STAGES.values(), "review", "publish", END])
-    for name in WORK_STAGES.values():
-        graph.add_conditional_edges(name, read_next, [*WORK_STAGES.values(), "review", END])
+    routes = [*WORK_STAGES.values(), "clarify", "review", END]
+    graph.add_conditional_edges("prepare", read_next, [*routes, "publish"])
+    for name in (*WORK_STAGES.values(), "clarify"):
+        graph.add_conditional_edges(name, read_next, routes)
     graph.add_edge("review", END)
     graph.add_edge("publish", END)
     return graph.compile(checkpointer=SqliteSaver(connection, serde=serde))
@@ -142,7 +156,7 @@ def advance(workflow, task, *, allow_publish):
         if snapshot.next and not snapshot.interrupts:
             run(None)
         elif not snapshot.next and (
-            task["status"] in WORK_STAGES or task["status"] == "pending_approval"
+            task["status"] in WORK_STAGES or task["status"] in {"pending_approval", "awaiting_input"}
             or (task["status"] in DECIDED and task.get("approval") and not snapshot.values)
         ):
             run({"task_id": task["id"], "phase": "work"})
@@ -150,6 +164,15 @@ def advance(workflow, task, *, allow_publish):
             return
 
         snapshot = graph.get_state(config)
+        if snapshot.interrupts and task["status"] in WORK_STAGES:
+            if len(snapshot.interrupts) != 1 or not task.get("answers"):
+                raise AgentError("missing clarification receipt")
+            pending = snapshot.interrupts[0]
+            answer_id = task["answers"][-1]["id"]
+            if pending.value != {"task_id": task["id"], "question_id": answer_id}:
+                raise AgentError("clarification changed before resume")
+            run(Command(resume={pending.id: answer_id}))
+            snapshot = graph.get_state(config)
         if snapshot.interrupts and task["status"] in DECIDED:
             if len(snapshot.interrupts) != 1:
                 raise AgentError("task has ambiguous graph interrupts")

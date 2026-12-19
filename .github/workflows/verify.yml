@@ -7,15 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       live_eval:
-        description: Run the selected DeepSeek holdout evaluation
+        description: Run the selected DeepSeek paired evaluation
         type: boolean
         default: false
       live_suite:
-        description: Holdout suite to run when live_eval is enabled
+        description: Suite to run when live_eval is enabled
         type: choice
         options:
           - holdout
           - context-holdout
+          - public
         default: holdout
 
 permissions:
@@ -24,7 +25,7 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,11 +33,50 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: docker build --tag issue-agent-sandbox:0.1 sandbox
-      - run: python -m pytest -q --require-docker
-      - run: python -m issue_agent history --split all --verify-only --report .state/controls.json
+      - run: python -m pytest -q --require-docker --junitxml=.state/pytest.xml
+      - name: Run the installed demo through MCP and Docker outside the source tree
+        run: |
+          python -m pip install --no-deps --target "$RUNNER_TEMP/issue-agent" .
+          cd "$RUNNER_TEMP/issue-agent"
+          python - <<'PY'
+          import json, subprocess, sys
+          from pathlib import Path
+          import issue_agent
+          from issue_agent.evidence_view import evidence
+
+          assert Path(issue_agent.__file__).resolve().parent == Path.cwd() / "issue_agent"
+          natural, fixed = evidence("natural"), evidence("fixed")
+          assert "189,409" in natural and "43,937" in fixed and "进程中断后" in natural and "118,994" in fixed
+
+          def run(*args):
+              return json.loads(subprocess.check_output([sys.executable, "-m", "issue_agent", *args], timeout=120))
+
+          task = run("demo")
+          assert task["status"] == "pending_approval" and task["attempts"] == 3, task["status"]
+          trace = run("--demo", "trace", task["id"], "--summary")
+          calls = [s["data"]["tool"] for s in trace["spans"] if s["step"] == "tool.dispatch"]
+          assert "search_repository" in calls and calls.count("pytest") == 3 and "publish_pr" not in calls
+          assert trace["timing"]["reflections"] == 2
+          print("Installed demo reached review with two reflections, three tests and no publication.")
+          PY
+      - run: python -m issue_agent history --public-report --split all --verify-only --report .state/controls.json
       - name: Verify expanded context holdout baselines
-        run: python -m issue_agent history --split context-holdout --verify-only --report .state/context-holdout-controls.json
-      - run: python -m issue_agent.retrieval_eval --split all --top-k 3 --baseline evidence/retrieval-comparison.json --report .state/retrieval-comparison.json
+        run: python -m issue_agent history --public-report --split context-holdout --verify-only --report .state/context-holdout-controls.json
+      - name: Verify public regressions against both upstream commits
+        run: python -m issue_agent history --public-report --split public --verify-only --report .state/public-controls.json
+      - name: Verify the six retrieval repair cases
+        run: python -m issue_agent.retrieval_repair_eval --split broad_holdout --fetch-archives --verify-only --jobs 2 --report .state/broad-controls.json
+      - name: Check existing file, anchor and full-function coverage
+        run: python -m issue_agent.retrieval_eval --split all --top-k 3 --baseline evidence/context-retrieval-existing.json --report .state/retrieval-comparison.json
+      - name: Check new file, anchor and full-function coverage
+        run: python -m issue_agent.retrieval_eval --split public --top-k 3 --baseline evidence/public-retrieval.json --report .state/public-retrieval.json
+      - name: Check context coverage on the other six repositories
+        run: |
+          python -m issue_agent.retrieval_eval --split context-holdout --top-k 3 --baseline evidence/context-retrieval-holdout.json --report .state/holdout-retrieval.json
+          python -m issue_agent.retrieval_eval --split broad_holdout --top-k 3 --baseline evidence/context-retrieval-broad.json --report .state/broad-retrieval.json
+      - name: Summarize controls and identify lost targets
+        if: always()
+        run: python -m tools.ci_summary regression >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -44,13 +84,18 @@ jobs:
           path: |
             .state/controls.json
             .state/context-holdout-controls.json
+            .state/public-controls.json
+            .state/broad-controls.json
             .state/retrieval-comparison.json
+            .state/public-retrieval.json
+            .state/holdout-retrieval.json
+            .state/broad-retrieval.json
           include-hidden-files: true
 
   live-evaluation:
     if: github.event_name == 'workflow_dispatch' && inputs.live_eval
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -59,9 +104,24 @@ jobs:
       - run: python -m pip install -e ".[test]"
       - id: sandbox
         run: docker build --tag issue-agent-sandbox:0.1 sandbox
+      - name: Evaluate public regression cases with paired cost estimates
+        if: inputs.live_suite == 'public'
+        run: >-
+          python -m issue_agent history --public-report --split public --compare-context --k 1 --jobs 2
+          --baseline-context ast --candidate-context linked-ast
+          --min-resolved 1 --model-preflight --input-usd-per-million 0.30
+          --output-usd-per-million 1.20 --report .state/public-paired.json
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.live_suite == 'public'
+        with:
+          name: public-paired-evaluation
+          path: .state/public-paired.json
+          include-hidden-files: true
       - name: Evaluate the packaging holdout
         if: inputs.live_suite == 'holdout'
-        run: python -m issue_agent history --split holdout --compare-context --k 2 --min-resolved 1 --model-preflight --report .state/model-eval.json
+        run: python -m issue_agent history --public-report --split holdout --compare-context --k 2 --min-resolved 1 --model-preflight --report .state/model-eval.json
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
       - uses: actions/upload-artifact@v4
@@ -72,12 +132,12 @@ jobs:
           include-hidden-files: true
       - name: Evaluate model-selected search
         if: inputs.live_suite == 'context-holdout'
-        run: python -m issue_agent history --split context-holdout --compare-context --k 2 --jobs 4 --min-resolved 0 --model-preflight --report .state/context-holdout-natural.json
+        run: python -m issue_agent history --public-report --split context-holdout --compare-context --k 2 --jobs 4 --min-resolved 0 --model-preflight --report .state/context-holdout-natural.json
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
       - name: Evaluate fixed-query search
         if: ${{ !cancelled() && steps.sandbox.outcome == 'success' && inputs.live_suite == 'context-holdout' }}
-        run: python -m issue_agent history --split context-holdout --compare-context --fixed-followup --k 2 --jobs 4 --min-resolved 0 --model-preflight --report .state/context-holdout-fixed.json
+        run: python -m issue_agent history --public-report --split context-holdout --compare-context --fixed-followup --k 2 --jobs 4 --min-resolved 0 --model-preflight --report .state/context-holdout-fixed.json
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
       - name: Compare with the published local replay
@@ -88,6 +148,11 @@ jobs:
             --natural .state/context-holdout-natural.json \
             --fixed .state/context-holdout-fixed.json > .state/context-holdout-comparison.md
           cat .state/context-holdout-comparison.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Report live outcomes or the reason evaluation could not run
+        if: always()
+        env:
+          LIVE_SUITE: ${{ inputs.live_suite }}
+        run: python -m tools.ci_summary "$LIVE_SUITE" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always() && inputs.live_suite == 'context-holdout'
         with:
